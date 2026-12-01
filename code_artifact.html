@@ -143,6 +143,15 @@
     }
 
     /* Toolbar (Top-Right on Desktop, Bottom on Portrait Mobile) */
+    .status-hint {
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-sub);
+      opacity: 0.85;
+      line-height: 1.4;
+    }
+
     .toolbar {
       pointer-events: auto;
       display: flex;
@@ -150,6 +159,43 @@
       gap: 10px;
       flex-wrap: wrap;
       justify-content: flex-end;
+    }
+
+    .more-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .more-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 148px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-card);
+      border-radius: 16px;
+      padding: 8px;
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 40;
+    }
+
+    .more-menu.open {
+      display: flex;
+    }
+
+    .more-menu .btn {
+      width: 100%;
+      height: 36px;
+      justify-content: flex-start;
+      padding: 0 12px;
+      font-size: 13px;
+      border-radius: 10px;
+      box-shadow: none;
     }
 
     .btn {
@@ -507,19 +553,24 @@
       }
 
       .status-card {
-        padding: 12px 14px;
-        min-width: 196px;
-        max-width: 220px;
-        border-radius: 16px;
+        padding: 8px 14px;
+        min-width: 0;
+        max-width: none;
+        width: fit-content;
+        align-self: flex-start;
+        border-radius: 12px;
       }
 
-      .status-title {
-        font-size: 17px;
+      .status-title,
+      .status-hint,
+      .status-creases-wrap {
+        display: none;
       }
 
       .status-meta {
-        font-size: 12px;
-        margin-bottom: 8px;
+        font-size: 13px;
+        margin-bottom: 0;
+        white-space: nowrap;
       }
 
       .status-divider {
@@ -562,6 +613,26 @@
         bottom: 78px;
       }
     }
+
+    .touch-mode-btn {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: max(76px, calc(env(safe-area-inset-bottom, 16px) + 64px));
+      z-index: 35;
+      pointer-events: auto;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .touch-mode-btn.visible {
+      display: inline-flex;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .touch-mode-btn {
+        display: inline-flex;
+      }
+    }
   </style>
 </head>
 <body>
@@ -569,39 +640,34 @@
 
   <div class="hud-layer" id="hud-origami">
     <div class="hud-top">
-      <!-- Top-Left Status Card -->
+      <!-- Top-Left Status Card (3 lines only) -->
       <div class="status-card">
         <h1 class="status-title">纸飞机模拟器</h1>
         <div class="status-meta">
-          <span id="stat-layers">1 层</span> · <span id="stat-creases">0 折痕</span>
-          <span class="status-best" id="stat-best">最佳 0.0 m</span>
+          <span id="stat-layers">1 层</span><span class="status-creases-wrap"> · <span id="stat-creases">0 折痕</span></span>
         </div>
-        <div class="status-divider"></div>
-        <div class="metric-row">
-          <span class="metric-label">配重</span>
-          <div class="metric-track"><div class="metric-fill" id="bar-weight" style="width: 50%"></div></div>
-        </div>
-        <div class="metric-row">
-          <span class="metric-label">对称</span>
-          <div class="metric-track"><div class="metric-fill" id="bar-symmetry" style="width: 100%"></div></div>
-        </div>
-        <div class="metric-row">
-          <span class="metric-label">厚度</span>
-          <div class="metric-track"><div class="metric-fill" id="bar-thickness" style="width: 12%"></div></div>
-        </div>
+        <div class="status-hint">拖动折角＝折叠 · 右键或 Shift+左键拖动＝掀开</div>
       </div>
 
       <!-- Top-Right (or Mobile Bottom) Toolbar -->
       <div class="toolbar">
         <button class="btn" id="btn-undo" title="撤销 (Ctrl+Z)" disabled>撤销</button>
-        <button class="btn active-toggle" id="btn-snap">吸附 开</button>
+        <button class="btn active-toggle" id="btn-snap">辅助 开</button>
         <button class="btn" id="btn-reset">重置</button>
-        <button class="btn" id="btn-record" title="录制折纸过程与视角">● 录制</button>
-        <button class="btn" id="btn-replay" title="慢速流畅回放录制或导入的代码">▶ 回放</button>
-        <button class="btn" id="btn-share" title="生成或导入折法分享链接">分享</button>
-        <button class="btn btn-icon" id="btn-sound" title="音效开关">🔊</button>
+        <div class="more-wrap">
+          <button class="btn" id="btn-more">更多 ▾</button>
+          <div class="more-menu" id="more-menu">
+            <button class="btn" id="btn-tuck">插袋 关</button>
+            <button class="btn" id="btn-squash">压平 关</button>
+            <button class="btn" id="btn-record" title="录制折纸过程与视角">● 录制</button>
+            <button class="btn" id="btn-replay" title="慢速流畅回放录制或导入的代码">▶ 回放</button>
+            <button class="btn" id="btn-share" title="生成或导入折法分享链接">分享</button>
+            <button class="btn" id="btn-sound" title="音效开关">🔊 音效开</button>
+          </div>
+        </div>
       </div>
     </div>
+    <button class="btn touch-mode-btn" id="btn-touch-mode">当前：折叠</button>
   </div>
 
   <!-- Live Fold / Unfold Angle Pill -->
@@ -1001,6 +1067,9 @@
       let historyStack = [];
       let redoStack = [];
       let snapEnabled = true;
+      let tuckEnabled = false;
+      let squashEnabled = false;
+      let touchActionMode = 'fold';
       let bestDistance = 0;
 
       // Leaderboard mock data (Global, Region, Friends)
@@ -1073,7 +1142,8 @@
             : null,
           hingeEdgeId: p.hingeEdgeId || null,
           hingeAngle: p.hingeAngle,
-          creases: p.creases.map((c) => ({ a: c.a.clone(), b: c.b.clone() }))
+          creases: p.creases.map((c) => ({ a: c.a.clone(), b: c.b.clone() })),
+          squashData: p.squashData || null
         }));
       }
 
@@ -1098,7 +1168,7 @@
 
       function undo(fromPlayback = false) {
         if (historyStack.length === 0 || gameMode !== 'origami') return;
-        if (recordState.active && !fromPlayback) recordState.steps.push({ t: 'u' });
+        if (recordState.active && fromPlayback !== true) recordState.steps.push({ t: 'u' });
         redoStack.push({ pieces: clonePieces(pieces), edges: cloneEdges(foldEdges) });
         const snap = historyStack.pop();
         pieces = snap.pieces;
@@ -1112,7 +1182,7 @@
 
       function redo(fromPlayback = false) {
         if (redoStack.length === 0 || gameMode !== 'origami') return;
-        if (recordState.active && !fromPlayback) recordState.steps.push({ t: 'r' });
+        if (recordState.active && fromPlayback !== true) recordState.steps.push({ t: 'r' });
         historyStack.push({ pieces: clonePieces(pieces), edges: cloneEdges(foldEdges) });
         const snap = redoStack.pop();
         pieces = snap.pieces;
@@ -1135,8 +1205,8 @@
         rebuildPaperMeshes();
         updateMetricsUI();
         updateToolbarButtons();
+        resetOrigamiCamera();
         saveToLocalStorage();
-        showToast('已换一张新的 A4 纸');
       }
 
       // FOLD Graph Helpers
@@ -1638,6 +1708,9 @@
 
       function rebuildPaperMeshes() {
         clearGroup(paperGroup);
+        if (orbit && orbit.desiredTarget) {
+          orbit.desiredTarget.copy(computeCurrentModelCenter());
+        }
         const edgeSegs = [];
         const creaseSegs = [];
 
@@ -1785,13 +1858,10 @@
 
       function updateMetricsUI() {
         const m = computeAerodynamics();
-        document.getElementById('stat-layers').textContent = `${m.layers} 层`;
-        document.getElementById('stat-creases').textContent = `${m.creases} 折痕`;
-        document.getElementById('stat-best').textContent = `最佳 ${bestDistance.toFixed(1)} m`;
-
-        document.getElementById('bar-weight').style.width = `${Math.round(m.weightScore * 100)}%`;
-        document.getElementById('bar-symmetry').style.width = `${Math.round(m.symScore * 100)}%`;
-        document.getElementById('bar-thickness').style.width = `${Math.round(m.thickScore * 100)}%`;
+        const elLayers = document.getElementById('stat-layers');
+        const elCreases = document.getElementById('stat-creases');
+        if (elLayers) elLayers.textContent = `${m.layers} 层`;
+        if (elCreases) elCreases.textContent = `${m.creases} 折痕`;
       }
 
       function updateToolbarButtons() {
@@ -1804,14 +1874,46 @@
       const orbit = {
         radius: 0.48,       // distance (0.22 ~ 1.2m)
         target: new THREE.Vector3(0, 0, 0),
+        desiredTarget: new THREE.Vector3(0, 0, 0),
+        shouldSmoothTarget: false,
         camDir: new THREE.Vector3(0, Math.sin(1.25), Math.cos(1.25)).normalize(),
         camUp: new THREE.Vector3(0, Math.cos(1.25), -Math.sin(1.25)).normalize()
       };
+
+      function computeCurrentModelCenter() {
+        if (!pieces || pieces.length === 0) return new THREE.Vector3(0, 0, 0);
+        let minX = Infinity, minY = Infinity, minZ = Infinity;
+        let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+        let count = 0;
+        for (const p of pieces) {
+          for (const v of p.vertices) {
+            if (v.x < minX) minX = v.x;
+            if (v.y < minY) minY = v.y;
+            if (v.z < minZ) minZ = v.z;
+            if (v.x > maxX) maxX = v.x;
+            if (v.y > maxY) maxY = v.y;
+            if (v.z > maxZ) maxZ = v.z;
+            count++;
+          }
+        }
+        if (count === 0) return new THREE.Vector3(0, 0, 0);
+        return new THREE.Vector3((minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5);
+      }
 
       function updateOrigamiCamera() {
         camera.position.copy(orbit.target).addScaledVector(orbit.camDir, orbit.radius);
         camera.up.copy(orbit.camUp);
         camera.lookAt(orbit.target);
+      }
+
+      function resetOrigamiCamera() {
+        orbit.radius = 0.48;
+        orbit.target.set(0, 0, 0);
+        orbit.desiredTarget.set(0, 0, 0);
+        orbit.shouldSmoothTarget = false;
+        orbit.camDir.set(0, Math.sin(1.25), Math.cos(1.25)).normalize();
+        orbit.camUp.set(0, Math.cos(1.25), -Math.sin(1.25)).normalize();
+        updateOrigamiCamera();
       }
 
       function projectToTrackball(clientX, clientY) {
@@ -2032,6 +2134,298 @@
       }
 
       // Compute fold or unfold result for a drag from cornerPt to targetPt
+      function distPointToPoly3D(pt, verts, normal) {
+        const n = verts.length;
+        if (n < 3) return Infinity;
+        let inside = true, pos = false, neg = false;
+        for (let i = 0; i < n; i++) {
+          const a = verts[i], b = verts[(i + 1) % n];
+          const e = new THREE.Vector3().subVectors(b, a);
+          const ap = new THREE.Vector3().subVectors(pt, a);
+          const d = new THREE.Vector3().crossVectors(e, ap).dot(normal);
+          if (d > 1e-4) pos = true;
+          if (d < -1e-4) neg = true;
+          if (pos && neg) { inside = false; break; }
+        }
+        if (inside) return 0;
+        let minD = Infinity;
+        for (let i = 0; i < n; i++) {
+          const a = verts[i], b = verts[(i + 1) % n];
+          const ab = new THREE.Vector3().subVectors(b, a);
+          const l2 = ab.lengthSq();
+          const t = l2 < 1e-12 ? 0 : Math.max(0, Math.min(1, new THREE.Vector3().subVectors(pt, a).dot(ab) / l2));
+          const proj = a.clone().addScaledVector(ab, t);
+          minD = Math.min(minD, pt.distanceTo(proj));
+        }
+        return minD;
+      }
+
+      function findPocketTarget(orig, cornerPt, targetPt, mid, lineDir, viewN, facingSign) {
+        const foldedCorner = reflectPointAcrossLine(cornerPt, mid, lineDir, viewN);
+        const splitDir = new THREE.Vector3().subVectors(targetPt, cornerPt).normalize();
+        const movingIds = collectMovingFoldIds(orig, mid, splitDir, viewN);
+        const moveDir = new THREE.Vector3().subVectors(foldedCorner, cornerPt);
+        const moveLen = moveDir.length();
+        if (moveLen < 1e-5) return null;
+        moveDir.divideScalar(moveLen);
+
+        const overlapping = [];
+        for (const p of pieces) {
+          if (Math.abs(p.normal.dot(viewN)) < 0.85) continue;
+          if (movingIds.has(p.id)) {
+            const { pos } = splitPolygonByPlane(p.vertices, mid, splitDir);
+            if (computePolyArea(pos) < (p.id === orig.id ? MIN_POLY_AREA : 1e-7)) continue;
+          }
+          if (distPointToPoly3D(foldedCorner, p.vertices, p.normal) < 0.0025) {
+            overlapping.push(p);
+          }
+        }
+        if (overlapping.length < 2) return null;
+
+        // Viewer-facing top to bottom
+        overlapping.sort((a, b) => (b.layerIndex * facingSign) - (a.layerIndex * facingSign));
+
+        const isEdgeSealed = (pId, vA, vB) => {
+          for (const e of foldEdges) {
+            if (e.foldAngle < 0.1) continue;
+            if (e.faceA !== pId && e.faceB !== pId) continue;
+            if (
+              (e.a.distanceToSquared(vA) < 1e-6 && e.b.distanceToSquared(vB) < 1e-6) ||
+              (e.a.distanceToSquared(vB) < 1e-6 && e.b.distanceToSquared(vA) < 1e-6)
+            ) {
+              return true;
+            }
+          }
+          return false;
+        };
+
+        for (let i = 0; i < overlapping.length - 1; i++) {
+          const topP = overlapping[i];
+          const botP = overlapping[i + 1];
+          const n = topP.vertices.length;
+          let entryIsOpen = false;
+          let minEntryT = Infinity;
+          let sealedHitT = Infinity;
+          for (let k = 0; k < n; k++) {
+            const a = topP.vertices[k];
+            const b = topP.vertices[(k + 1) % n];
+            const ab = new THREE.Vector3().subVectors(b, a);
+            const denom = new THREE.Vector3().crossVectors(moveDir, ab).dot(viewN);
+            if (Math.abs(denom) < 1e-7) continue;
+            const ac = new THREE.Vector3().subVectors(a, cornerPt);
+            const t = new THREE.Vector3().crossVectors(ac, ab).dot(viewN) / denom;
+            const u = new THREE.Vector3().crossVectors(ac, moveDir).dot(viewN) / denom;
+            if (u >= -0.02 && u <= 1.02 && t > 0) {
+              const sealed = isEdgeSealed(topP.id, a, b);
+              if (t < minEntryT) {
+                minEntryT = t;
+                entryIsOpen = !sealed;
+              }
+              if (sealed && t > minEntryT + 1e-4 && t < sealedHitT) {
+                sealedHitT = t;
+              }
+            }
+          }
+          if (entryIsOpen && minEntryT < moveLen) {
+            return {
+              topPiece: topP,
+              botPiece: botP,
+              maxT: sealedHitT,
+              curT: moveLen
+            };
+          }
+        }
+        return null;
+      }
+
+      function computeSquashFold(piece, cornerPt, rawTargetPt, viewNormal) {
+        const basePiece = getAngledBasePiece(piece);
+        if (!basePiece) return null;
+        const cosAngle = Math.abs(piece.normal.dot(basePiece.normal));
+        if (cosAngle > 0.92) return null; // Must be standing at an angle (~23° ~ 157°)
+
+        // Find all coplanar standing pieces overlapping this flap
+        const standing = pieces.filter((p) =>
+          p.normal.dot(piece.normal) > 0.95 &&
+          distPointToPoly3D(cornerPt, p.vertices, p.normal) < 0.015
+        );
+        if (standing.length < 2) return null; // Requires at least 2 layers to squash open
+
+        const he = foldEdges.find((e) => e.id === piece.hingeEdgeId) || piece.hingeLine;
+        if (!he) return null;
+
+        // Identify closed pivot endpoint P0 (lies on another flat foldEdge) vs open endpoint P_open
+        const heDir0 = new THREE.Vector3().subVectors(he.b, he.a);
+        if (heDir0.lengthSq() < 1e-10) return null;
+        heDir0.normalize();
+        const otherEdges = foldEdges.filter((e) => {
+          if (e.id === piece.hingeEdgeId) return false;
+          const ed = new THREE.Vector3().subVectors(e.b, e.a);
+          if (ed.lengthSq() < 1e-10) return false;
+          ed.normalize();
+          return Math.abs(ed.dot(heDir0)) < 0.99;
+        });
+        const onOtherEdge = (pt) => otherEdges.some((e) => {
+          const ab = new THREE.Vector3().subVectors(e.b, e.a);
+          const lenSq = ab.lengthSq();
+          if (lenSq < 1e-10) return false;
+          const t = Math.max(0, Math.min(1, new THREE.Vector3().subVectors(pt, e.a).dot(ab) / lenSq));
+          const proj = e.a.clone().addScaledVector(ab, t);
+          return proj.distanceTo(pt) < 1e-4;
+        });
+
+        let P0 = he.a.clone();
+        let P_open = he.b.clone();
+        const aOnEdge = onOtherEdge(he.a);
+        const bOnEdge = onOtherEdge(he.b);
+        if (bOnEdge && !aOnEdge) {
+          P0 = he.b.clone();
+          P_open = he.a.clone();
+        }
+
+        const hDir = new THREE.Vector3().subVectors(P_open, P0);
+        if (hDir.lengthSq() < 1e-10) return null;
+        hDir.normalize();
+
+        const baseN = basePiece.normal.clone().normalize();
+        const hPerp = new THREE.Vector3().crossVectors(baseN, hDir).normalize();
+
+        // Determine target flatten side on base plane from rawTargetPt
+        const dragProj = new THREE.Vector3().subVectors(rawTargetPt, P0).dot(hPerp);
+        const flatSign = dragProj >= 0 ? 1 : -1;
+
+        // Find apex (furthest vertex from hinge line P0 -> P_open)
+        let apexPt = piece.vertices[0];
+        let maxD = -1;
+        for (const v of piece.vertices) {
+          const ap = new THREE.Vector3().subVectors(v, P0);
+          const d = new THREE.Vector3().crossVectors(ap, hDir).length();
+          if (d > maxD) { maxD = d; apexPt = v; }
+        }
+
+        const isBackSide = new THREE.Vector3().subVectors(apexPt, P0).dot(baseN) < 0;
+        // Sort from inner (closest to basePiece) to outer
+        standing.sort((a, b) => isBackSide ? (b.layerIndex - a.layerIndex) : (a.layerIndex - b.layerIndex));
+        const midIdx = Math.floor(standing.length / 2);
+
+        // Align curPerp with the actual flap direction from hinge toward apexPt
+        const curPerp = new THREE.Vector3().crossVectors(piece.normal, hDir).normalize();
+        if (curPerp.dot(new THREE.Vector3().subVectors(apexPt, P0)) < 0) curPerp.negate();
+
+        // Compute exact rotation angles around (P0, hDir) to lay standing layers flat to target & opposite sides
+        const targetVec = hPerp.clone().multiplyScalar(flatSign);
+        const sinA = new THREE.Vector3().crossVectors(curPerp, targetVec).dot(hDir);
+        const cosA = Math.max(-1, Math.min(1, curPerp.dot(targetVec)));
+        const rotToTarget = Math.atan2(sinA, cosA);
+
+        const oppVec = hPerp.clone().multiplyScalar(-flatSign);
+        const sinOpp = new THREE.Vector3().crossVectors(curPerp, oppVec).dot(hDir);
+        const cosOpp = Math.max(-1, Math.min(1, curPerp.dot(oppVec)));
+        const rotToOpp = Math.atan2(sinOpp, cosOpp);
+
+        const apexT = rotatePointAroundAxis(apexPt, P0, hDir, rotToTarget);
+        const apexO = rotatePointAroundAxis(apexPt, P0, hDir, rotToOpp);
+        const uT = new THREE.Vector3().subVectors(apexT, P0).normalize();
+        const uO = new THREE.Vector3().subVectors(apexO, P0).normalize();
+        const bisectorT = new THREE.Vector3().addVectors(hDir, uT).normalize();
+        const bisectorO = new THREE.Vector3().addVectors(hDir, uO).normalize();
+
+        const splitNT = new THREE.Vector3().crossVectors(baseN, bisectorT).normalize();
+        if (splitNT.dot(new THREE.Vector3().subVectors(P_open, P0)) < 0) splitNT.negate();
+        const splitNO = new THREE.Vector3().crossVectors(baseN, bisectorO).normalize();
+        if (splitNO.dot(new THREE.Vector3().subVectors(P_open, P0)) < 0) splitNO.negate();
+
+        const baseHalfPieces = [];
+        const topFoldPieces = [];
+        const previewPolys = [];
+        let standingRidgeTarget = null;
+        let standingRidgeOpp = null;
+        let squashCreaseT = null;
+        let squashCreaseO = null;
+
+        for (let i = 0; i < standing.length; i++) {
+          const sp = standing[i];
+          const isTargetSide = i < midIdx;
+          const rot = isTargetSide ? rotToTarget : rotToOpp;
+          const bisector = isTargetSide ? bisectorT : bisectorO;
+          const splitN = isTargetSide ? splitNT : splitNO;
+
+          const rotVerts = sp.vertices.map((v) => rotatePointAroundAxis(v, P0, hDir, rot));
+          const rotCreases = sp.creases.map((c) => ({
+            a: rotatePointAroundAxis(c.a, P0, hDir, rot),
+            b: rotatePointAroundAxis(c.b, P0, hDir, rot)
+          }));
+
+          const rotNormal = rotatePointAroundAxis(sp.normal, new THREE.Vector3(0, 0, 0), hDir, rot);
+          const baseFlipped = rotNormal.dot(baseN) >= 0 ? sp.isFlipped : !sp.isFlipped;
+
+          const { pos, neg, intersections } = splitPolygonByPlane(rotVerts, P0, splitN);
+          if (computePolyArea(pos) > MIN_POLY_AREA && computePolyArea(neg) > MIN_POLY_AREA) {
+            const clippedPosCreases = [];
+            const epsC = 1e-5;
+            for (const cr of rotCreases) {
+              const dA = new THREE.Vector3().subVectors(cr.a, P0).dot(splitN);
+              const dB = new THREE.Vector3().subVectors(cr.b, P0).dot(splitN);
+              if (dA >= -epsC && dB >= -epsC) {
+                if (dA > epsC || dB > epsC) clippedPosCreases.push({ a: cr.a.clone(), b: cr.b.clone() });
+              } else if (dA > epsC || dB > epsC) {
+                const t = dA / (dA - dB);
+                const inter = cr.a.clone().lerp(cr.b, t);
+                if (dA > epsC) clippedPosCreases.push({ a: cr.a.clone(), b: inter });
+                else clippedPosCreases.push({ a: inter, b: cr.b.clone() });
+              }
+            }
+            const crSeg = intersections.length >= 2 ? { a: intersections[0].clone(), b: intersections[1].clone() } : null;
+            const posCreases = crSeg ? [...clippedPosCreases, { a: crSeg.a.clone(), b: crSeg.b.clone() }] : clippedPosCreases;
+            baseHalfPieces.push({ origId: sp.id, verts: pos, creases: posCreases, normal: baseN.clone(), isFlipped: baseFlipped });
+
+            const foldedNeg = neg.map((v) => reflectPointAcrossLine(v, P0, bisector, baseN));
+            const negCreases = crSeg ? [{ a: crSeg.a.clone(), b: crSeg.b.clone() }] : [];
+            topFoldPieces.push({ origId: null, verts: foldedNeg, creases: negCreases, normal: baseN.clone(), isFlipped: !baseFlipped });
+            previewPolys.push(pos, foldedNeg);
+
+            if (crSeg) {
+              const sA = rotatePointAroundAxis(crSeg.a, P0, hDir, -rot);
+              const sB = rotatePointAroundAxis(crSeg.b, P0, hDir, -rot);
+              if (isTargetSide) {
+                squashCreaseT = crSeg;
+                standingRidgeTarget = { a: sA, b: sB };
+              } else {
+                squashCreaseO = crSeg;
+                standingRidgeOpp = { a: sA, b: sB };
+              }
+            }
+          } else {
+            baseHalfPieces.push({ origId: sp.id, verts: rotVerts, creases: rotCreases, normal: baseN.clone(), isFlipped: baseFlipped });
+            previewPolys.push(rotVerts);
+          }
+        }
+
+        const flatPieces = [...baseHalfPieces, ...topFoldPieces];
+        const standingEdges = foldEdges.filter((e) =>
+          standing.some((sp) => sp.id === e.faceA || sp.id === e.faceB)
+        );
+        const squashGroupId = 'sq_' + nextPieceId + '_' + Date.now();
+        const apexLen = apexPt.distanceTo(P0);
+        const apexSquashed = P0.clone().addScaledVector(hDir, apexLen);
+
+        return {
+          type: 'squash',
+          isBackSide,
+          standingIds: standing.map((p) => p.id),
+          standingSnapshot: clonePieces(standing),
+          standingEdges: cloneEdges(standingEdges),
+          standingRidges: { target: standingRidgeTarget, opp: standingRidgeOpp },
+          squashGroupId,
+          flatPieces,
+          previewPolys,
+          basePiece,
+          ridgeA: P0.clone(),
+          ridgeB: apexSquashed,
+          snapped: true
+        };
+      }
+
       function computeDragFold(piece, cornerPt, rawTargetPt, viewNormal, forcedAction = 'fold') {
         const activeNormal = viewNormal || piece.normal;
         const { pt: targetPt, snapped } = applySnap(rawTargetPt, cornerPt, piece);
@@ -2134,14 +2528,21 @@
               ? Math.max(-1, Math.min(1, -tSide / cSide))
               : 1;
             let uAngle = Math.acos(cosVal);
-            if (uAngle < 0.14) uAngle = 0;
+            let uSnapped = snapped;
+            if (snapEnabled) {
+              const step = Math.PI / 6; // 30 deg increments when 辅助 is ON
+              uAngle = Math.max(0, Math.min(Math.PI, Math.round(uAngle / step) * step));
+              uSnapped = true;
+            } else if (uAngle < 0.14) {
+              uAngle = 0;
+            }
             bestUnfold = {
               type: 'unfold',
               angle: uAngle,
               sign,
               hingeEdge: he,
               unfoldRoot: item.root,
-              snapped
+              snapped: uSnapped
             };
           }
           return bestUnfold;
@@ -2264,6 +2665,21 @@
           }
           res = bestRes;
         }
+        if (res && res.type === 'fold' && tuckEnabled) {
+          const facingSign = viewNormal.dot(piece.normal) >= 0 ? 1 : -1;
+          let pocket = findPocketTarget(piece, cornerPt, res.targetPt, res.mid, res.lineDir, viewNormal, facingSign);
+          if (pocket && pocket.maxT < Infinity && pocket.curT > pocket.maxT - 0.002) {
+            const clampedLen = Math.max(0.01, pocket.maxT - 0.002);
+            const moveDir = new THREE.Vector3().subVectors(res.targetPt, cornerPt).normalize();
+            const clampedPt = cornerPt.clone().addScaledVector(moveDir, clampedLen);
+            const clampedRes = tryFoldAt(clampedPt);
+            if (clampedRes) {
+              res = clampedRes;
+              pocket = findPocketTarget(piece, cornerPt, res.targetPt, res.mid, res.lineDir, viewNormal, facingSign) || pocket;
+            }
+          }
+          res.tuckPocket = pocket;
+        }
         return res;
       }
 
@@ -2276,9 +2692,26 @@
         }
 
         pill.classList.add('visible');
+        if (result.type === 'squash') {
+          document.getElementById('fold-pill-mode').textContent = '压平';
+          document.getElementById('fold-pill-text').textContent = '压扁展开';
+          const sqMat = new THREE.MeshStandardMaterial({
+            color: 0x2f8f9d,
+            transparent: true,
+            opacity: 0.44,
+            side: THREE.DoubleSide
+          });
+          const lift = result.basePiece.normal.clone().multiplyScalar(0.0025);
+          for (const poly of result.previewPolys) {
+            const lifted = poly.map((v) => v.clone().add(lift));
+            previewGroup.add(new THREE.Mesh(buildPolygonGeometry(lifted, result.basePiece.normal), sqMat));
+          }
+          return;
+        }
+
         if (result.type === 'unfold') {
           document.getElementById('fold-pill-mode').textContent = '翻开';
-          const deg = Math.round((result.angle / Math.PI) * 180);
+          const deg = Math.round(((Math.PI - result.angle) / Math.PI) * 180);
           document.getElementById('fold-pill-text').textContent = `${deg}°`;
 
           const p = result.unfoldRoot || dragState.basePiece;
@@ -2305,8 +2738,10 @@
           return;
         }
 
-        document.getElementById('fold-pill-mode').textContent = '折叠';
-        document.getElementById('fold-pill-text').textContent = result.snapped ? '已吸附' : '180°';
+        document.getElementById('fold-pill-mode').textContent = result.tuckPocket ? '插袋' : '折叠';
+        document.getElementById('fold-pill-text').textContent = result.tuckPocket
+          ? '已对准口袋'
+          : (result.snapped ? '已吸附' : '180°');
 
         // Multi-face FOLD preview across all connected moving faces
         const viewN = dragState.viewNormal;
@@ -2323,7 +2758,7 @@
           gapSize: 0.005
         });
         const flapMat = new THREE.MeshStandardMaterial({
-          color: COLORS.previewFill,
+          color: result.tuckPocket ? 0x3fa35b : COLORS.previewFill,
           transparent: true,
           opacity: 0.44,
           side: THREE.DoubleSide
@@ -2351,6 +2786,48 @@
         }
       }
 
+      function commitUnsquash(piece) {
+        if (!piece || !piece.squashData) return;
+        saveHistory();
+        const sq = piece.squashData;
+        const gid = sq.groupId;
+        const stay = pieces.filter((p) => !p.squashData || p.squashData.groupId !== gid);
+        let maxL = stay.reduce((m, p) => Math.max(m, p.layerIndex), -1);
+        const minL = stay.reduce((m, p) => Math.min(m, p.layerIndex), 0);
+        const restored = clonePieces(sq.standingSnapshot);
+        restored.sort((a, b) => a.layerIndex - b.layerIndex);
+        for (let i = 0; i < restored.length; i++) {
+          const rp = restored[i];
+          rp.layerIndex = sq.isBackSide ? (minL - restored.length + i) : ++maxL;
+          const ridgeSeg = sq.standingRidges
+            ? (i < Math.floor(restored.length / 2) ? sq.standingRidges.target : sq.standingRidges.opp)
+            : (i >= Math.floor(restored.length / 2) ? sq.standingRidge : null);
+          if (ridgeSeg) {
+            const hasRidge = rp.creases.some((c) =>
+              (c.a.distanceToSquared(ridgeSeg.a) < 1e-6 && c.b.distanceToSquared(ridgeSeg.b) < 1e-6) ||
+              (c.a.distanceToSquared(ridgeSeg.b) < 1e-6 && c.b.distanceToSquared(ridgeSeg.a) < 1e-6)
+            );
+            if (!hasRidge) {
+              rp.creases.push({ a: ridgeSeg.a.clone(), b: ridgeSeg.b.clone() });
+            }
+          }
+          stay.push(rp);
+        }
+        const restoredEdges = cloneEdges(sq.standingEdges);
+        for (const re of restoredEdges) {
+          if (!foldEdges.some((e) => e.id === re.id)) {
+            foldEdges.push(re);
+          }
+        }
+        pieces = stay;
+        playPaperRustle(0.45);
+        normalizeLayerOrder();
+        rebuildPaperMeshes();
+        updateMetricsUI();
+        updateToolbarButtons();
+        saveToLocalStorage();
+      }
+
       function commitDragResult(result) {
         if (!result) return;
         const idx = pieces.findIndex((p) => p.id === dragState.pieceId);
@@ -2359,7 +2836,39 @@
         saveHistory();
         const orig = pieces[idx];
 
-        if (result.type === 'unfold') {
+        if (result.type === 'squash') {
+          const standingSet = new Set(result.standingIds);
+          const stay = pieces.filter((p) => !standingSet.has(p.id));
+          let maxL = stay.reduce((m, p) => Math.max(m, p.layerIndex), -1);
+          let minL = stay.reduce((m, p) => Math.min(m, p.layerIndex), 0);
+          const sharedSquashData = {
+            groupId: result.squashGroupId,
+            isBackSide: !!result.isBackSide,
+            standingSnapshot: result.standingSnapshot,
+            standingEdges: result.standingEdges,
+            standingRidges: result.standingRidges
+          };
+          for (const fp of result.flatPieces) {
+            const layerIdx = result.isBackSide ? --minL : ++maxL;
+            const nid = fp.origId !== null ? fp.origId : nextPieceId++;
+            const creases = [...fp.creases];
+            stay.push({
+              id: nid,
+              vertices: fp.verts,
+              normal: fp.normal.clone(),
+              isFlipped: fp.isFlipped,
+              layerIndex: layerIdx,
+              hingeLine: null,
+              hingeEdgeId: null,
+              hingeAngle: 0,
+              creases,
+              squashData: sharedSquashData
+            });
+          }
+          foldEdges = foldEdges.filter((e) => !standingSet.has(e.faceA) && !standingSet.has(e.faceB));
+          pieces = stay;
+          playPaperRustle(0.55);
+        } else if (result.type === 'unfold') {
           const uRoot = (result.unfoldRoot && pieces.find((x) => x.id === result.unfoldRoot.id)) || orig;
           const he = result.hingeEdge || uRoot.hingeLine;
           const hA = he.a.clone();
@@ -2604,7 +3113,7 @@
           }
           foldEdges = newFoldEdges;
 
-          // Re-stack moving pieces in reversed depth order on the viewer-facing side
+          // Re-stack moving pieces: either insert into pocket or stack on viewer-facing top
           const maxStayDepth = stayPieces.reduce(
             (m, p) => Math.max(m, p.layerIndex * facingSign),
             0
@@ -2613,10 +3122,38 @@
             (m, item) => Math.max(m, item.oldDepth),
             0
           );
-          for (const item of movingItems) {
-            const newDepth = maxStayDepth + 1 + (maxMoveDepth - item.oldDepth);
-            item.piece.layerIndex = newDepth * facingSign;
-            stayPieces.push(item.piece);
+          const minMoveDepth = movingItems.reduce(
+            (m, item) => Math.min(m, item.oldDepth),
+            maxMoveDepth
+          );
+          const tp = result.tuckPocket;
+          let tucked = false;
+          if (tp && tp.topPiece && tp.botPiece) {
+            const stayTop = stayPieces.find((p) => p.id === tp.topPiece.id);
+            const stayBot = stayPieces.find((p) => p.id === tp.botPiece.id);
+            if (stayTop && stayBot) {
+              const topD = stayTop.layerIndex * facingSign;
+              const botD = stayBot.layerIndex * facingSign;
+              const lowD = Math.min(topD, botD);
+              const spanD = Math.abs(topD - botD);
+              if (spanD > 0) {
+                const moveSpan = Math.max(1, maxMoveDepth - minMoveDepth + 1);
+                for (const item of movingItems) {
+                  const frac = (maxMoveDepth - item.oldDepth + 0.5) / (moveSpan + 0.5);
+                  const newDepth = lowD + spanD * (0.1 + 0.8 * frac);
+                  item.piece.layerIndex = newDepth * facingSign;
+                  stayPieces.push(item.piece);
+                }
+                tucked = true;
+              }
+            }
+          }
+          if (!tucked) {
+            for (const item of movingItems) {
+              const newDepth = maxStayDepth + 1 + (maxMoveDepth - item.oldDepth);
+              item.piece.layerIndex = newDepth * facingSign;
+              stayPieces.push(item.piece);
+            }
           }
 
           pieces = stayPieces;
@@ -2650,13 +3187,40 @@
         }
 
         const isTouch = e.pointerType === 'touch';
+        if (isTouch) {
+          const btnTouch = document.getElementById('btn-touch-mode');
+          if (btnTouch) btnTouch.classList.add('visible');
+        }
         const hit = hitTestCorner(e.clientX, e.clientY, isTouch);
         dragState.active = true;
         dragState.startScreen.set(e.clientX, e.clientY);
         dragState.lastScreen.set(e.clientX, e.clientY);
 
         if (hit) {
-          dragState.mode = e.button === 2 ? 'unfold' : 'fold';
+          const isUnfoldInput = e.button === 2 || (e.button === 0 && e.shiftKey) || (isTouch && touchActionMode === 'unfold');
+          if (squashEnabled && !isUnfoldInput) {
+            if (hit.piece.squashData) {
+              dragState.mode = 'unsquash_click';
+              dragState.basePiece = hit.piece;
+            } else {
+              const baseP = getAngledBasePiece(hit.piece);
+              const autoTarget = baseP ? computePolyCentroid(baseP.vertices) : hit.worldPt;
+              const sqRes = computeSquashFold(hit.piece, hit.piece.vertices[hit.cornerIndex], autoTarget, hit.piece.normal);
+              if (sqRes) {
+                dragState.mode = 'squash_click';
+                dragState.pieceId = hit.piece.id;
+                dragState.cornerPos = hit.piece.vertices[hit.cornerIndex].clone();
+                dragState.lastHitPt = autoTarget.clone();
+                dragState.viewNormal = hit.piece.normal.clone();
+                dragState.currentFoldResult = sqRes;
+              } else {
+                dragState.mode = 'squash_invalid';
+              }
+            }
+            dom.style.cursor = 'pointer';
+            return;
+          }
+          dragState.mode = isUnfoldInput ? 'unfold' : 'fold';
           dragState.pieceId = hit.piece.id;
           dragState.cornerIndex = hit.cornerIndex;
           dragState.cornerPos = hit.piece.vertices[hit.cornerIndex].clone();
@@ -2692,6 +3256,7 @@
           if (touchState.pinchDist > 0) {
             const delta = (touchState.pinchDist - dist) * 0.0025;
             orbit.radius = Math.max(0.22, Math.min(1.2, orbit.radius + delta));
+            orbit.shouldSmoothTarget = true;
             updateOrigamiCamera();
           }
           touchState.pinchDist = dist;
@@ -2730,6 +3295,7 @@
             // Re-orthogonalize to prevent drift
             const right = new THREE.Vector3().crossVectors(orbit.camUp, orbit.camDir).normalize();
             orbit.camUp.crossVectors(orbit.camDir, right).normalize();
+            orbit.shouldSmoothTarget = true;
             updateOrigamiCamera();
           }
         } else if (dragState.mode === 'fold' || dragState.mode === 'unfold') {
@@ -2753,7 +3319,19 @@
         touchState.pointers.delete(e.pointerId);
         if (!dragState.active) return;
 
-        if ((dragState.mode === 'fold' || dragState.mode === 'unfold') && dragState.currentFoldResult) {
+        if (dragState.mode === 'squash_click' && dragState.currentFoldResult) {
+          if (recordState.active) {
+            recordOpStep('squash', dragState.pieceId, dragState.cornerPos, dragState.lastHitPt, dragState.viewNormal);
+          }
+          commitDragResult(dragState.currentFoldResult);
+        } else if (dragState.mode === 'unsquash_click' && dragState.basePiece) {
+          if (recordState.active) {
+            recordOpStep('unsquash', dragState.basePiece.id, dragState.basePiece.vertices[0], dragState.basePiece.vertices[0], dragState.basePiece.normal);
+          }
+          commitUnsquash(dragState.basePiece);
+        } else if (dragState.mode === 'squash_invalid') {
+          showToast('压平仅对立起的双层夹角生效');
+        } else if ((dragState.mode === 'fold' || dragState.mode === 'unfold') && dragState.currentFoldResult) {
           if (recordState.active && dragState.lastHitPt) {
             recordOpStep(dragState.mode, dragState.pieceId, dragState.cornerPos, dragState.lastHitPt, dragState.viewNormal);
           }
@@ -2777,6 +3355,7 @@
           if (gameMode !== 'origami') return;
           e.preventDefault();
           orbit.radius = Math.max(0.22, Math.min(1.2, orbit.radius + e.deltaY * 0.0005));
+          orbit.shouldSmoothTarget = true;
           updateOrigamiCamera();
         },
         { passive: false }
@@ -3017,13 +3596,67 @@
         toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
       }
 
-      document.getElementById('btn-undo').addEventListener('click', undo);
+      document.getElementById('btn-undo').addEventListener('click', () => undo(false));
       document.getElementById('btn-reset').addEventListener('click', resetPaper);
 
       document.getElementById('btn-snap').addEventListener('click', (e) => {
         snapEnabled = !snapEnabled;
-        e.currentTarget.textContent = snapEnabled ? '吸附 开' : '吸附 关';
+        e.currentTarget.textContent = snapEnabled ? '辅助 开' : '辅助 关';
         e.currentTarget.classList.toggle('active-toggle', snapEnabled);
+      });
+
+      const moreBtn = document.getElementById('btn-more');
+      const moreMenu = document.getElementById('more-menu');
+      if (moreBtn && moreMenu) {
+        moreBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = !moreMenu.classList.contains('open');
+          if (willOpen) {
+            const rect = moreBtn.getBoundingClientRect();
+            const openUp = rect.bottom + 240 > window.innerHeight && rect.top > 240;
+            const openRight = rect.right < window.innerWidth * 0.45;
+            moreMenu.style.top = openUp ? 'auto' : 'calc(100% + 8px)';
+            moreMenu.style.bottom = openUp ? 'calc(100% + 8px)' : 'auto';
+            moreMenu.style.right = openRight ? 'auto' : '0';
+            moreMenu.style.left = openRight ? '0' : 'auto';
+          }
+          moreMenu.classList.toggle('open', willOpen);
+        });
+        document.addEventListener('click', (e) => {
+          if (!moreMenu.contains(e.target) && e.target !== moreBtn) {
+            moreMenu.classList.remove('open');
+          }
+        });
+      }
+
+      const btnTouchMode = document.getElementById('btn-touch-mode');
+      if (btnTouchMode) {
+        const isMobileClient =
+          /Mobi|Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ||
+          (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+        if (isMobileClient) btnTouchMode.classList.add('visible');
+        btnTouchMode.addEventListener('click', () => {
+          touchActionMode = touchActionMode === 'fold' ? 'unfold' : 'fold';
+          btnTouchMode.textContent = touchActionMode === 'unfold' ? '当前：掀开' : '当前：折叠';
+          btnTouchMode.classList.toggle('active-toggle', touchActionMode === 'unfold');
+        });
+      }
+
+      const btnSquash = document.getElementById('btn-squash');
+      if (btnSquash) {
+        btnSquash.addEventListener('click', (e) => {
+          squashEnabled = !squashEnabled;
+          e.currentTarget.textContent = squashEnabled ? '压平 开' : '压平 关';
+          e.currentTarget.classList.toggle('active-toggle', squashEnabled);
+          showToast(squashEnabled ? '压平模式已开启：点击立起的双层夹角即可压平/还原' : '已关闭压平模式');
+        });
+      }
+
+      document.getElementById('btn-tuck').addEventListener('click', (e) => {
+        tuckEnabled = !tuckEnabled;
+        e.currentTarget.textContent = tuckEnabled ? '插袋 开' : '插袋 关';
+        e.currentTarget.classList.toggle('active-toggle', tuckEnabled);
+        showToast(tuckEnabled ? '插袋模式已开启：拖拽纸角将其塞入口袋' : '已切换为普通折叠');
       });
 
       document.getElementById('btn-sound').addEventListener('click', (e) => {
@@ -3185,13 +3818,14 @@
       function toggleRecord() {
         if (playbackState.active) stopPlayback();
         if (!recordState.active) {
+          resetPaper();
           recordState.active = true;
           recordState.cam0 = snapCam();
           recordState.snap0 = snapEnabled;
-          recordState.initState = (pieces.length === 1 && foldEdges.length === 0) ? null : serializeStateSnapshot();
+          recordState.initState = null;
           recordState.steps = [];
           recordState.camEnd = null;
-          showToast('开始录制折法与视角');
+          showToast('已重置纸张并开始录制');
         } else {
           recordState.active = false;
           recordState.camEnd = snapCam();
@@ -3214,7 +3848,7 @@
         snapEnabled = !!recordState.snap0;
         const btnSnap = document.getElementById('btn-snap');
         if (btnSnap) {
-          btnSnap.textContent = snapEnabled ? '吸附 开' : '吸附 关';
+          btnSnap.textContent = snapEnabled ? '辅助 开' : '辅助 关';
           btnSnap.classList.toggle('active-toggle', snapEnabled);
         }
         playbackState.active = true;
@@ -3291,9 +3925,15 @@
           applyCamInterp(st.cam, t);
           if (t >= 1) {
             snapEnabled = !!st.s;
+            tuckEnabled = !!st.tk;
+            const btnTuck = document.getElementById('btn-tuck');
+            if (btnTuck) {
+              btnTuck.textContent = tuckEnabled ? '插袋 开' : '插袋 关';
+              btnTuck.classList.toggle('active-toggle', tuckEnabled);
+            }
             const btnSnap = document.getElementById('btn-snap');
             if (btnSnap) {
-              btnSnap.textContent = snapEnabled ? '吸附 开' : '吸附 关';
+              btnSnap.textContent = snapEnabled ? '辅助 开' : '辅助 关';
               btnSnap.classList.toggle('active-toggle', snapEnabled);
             }
             const cPos = new THREE.Vector3(...st.c);
@@ -3310,6 +3950,27 @@
             playbackState.phaseStart = now;
           }
         } else if (playbackState.phase === 'drag') {
+          if (st.act === 'squash' || st.act === 'unsquash') {
+            const t = Math.min(1, (now - playbackState.phaseStart) / 520);
+            if (st.act === 'squash') {
+              const sqRes = computeSquashFold(playbackState.activeTargetPiece, dragState.cornerPos, new THREE.Vector3(...st.p), dragState.viewNormal);
+              renderPreview(sqRes);
+              if (t >= 1) {
+                renderPreview(null);
+                if (sqRes) commitDragResult(sqRes);
+                playbackState.phase = 'pause';
+                playbackState.phaseStart = now;
+              }
+            } else {
+              if (t >= 1) {
+                const sqP = pieces.find((x) => x.id === st.pid) || pieces.find((x) => x.squashData);
+                if (sqP) commitUnsquash(sqP);
+                playbackState.phase = 'pause';
+                playbackState.phaseStart = now;
+              }
+            }
+            return;
+          }
           const t = Math.min(1, (now - playbackState.phaseStart) / 760);
           const u = easeInOut(t);
           const cPos = dragState.cornerPos;
@@ -3489,6 +4150,14 @@
             stepPlayback(now);
           } else if (gameMode === 'flying') {
             stepFlightPhysics(dt);
+          } else if (orbit.shouldSmoothTarget) {
+            if (orbit.target.distanceTo(orbit.desiredTarget) > 1e-4) {
+              orbit.target.lerp(orbit.desiredTarget, Math.min(1, dt * 10));
+            } else {
+              orbit.target.copy(orbit.desiredTarget);
+              orbit.shouldSmoothTarget = false;
+            }
+            updateOrigamiCamera();
           }
 
           renderer.render(scene, camera);
