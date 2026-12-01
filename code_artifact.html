@@ -1,0 +1,3501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>纸飞机模拟器</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-card: #fdf7e9;
+      --bg-card-hover: #f7eed9;
+      --border-card: rgba(150, 122, 84, 0.35);
+      --text-main: #3a2a1a;
+      --text-sub: #7a6348;
+      --accent: #cf6a4d;
+      --accent-hover: #b8573b;
+      --track: #e2d6c1;
+      --shadow-card: 0 8px 24px rgba(20, 11, 4, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 45%, #462d1a 0%, #2d1b0e 65%, #1e1108 100%);
+      color: var(--text-main);
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* HUD Layer */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    /* Status Card (Top-Left) */
+    .status-card {
+      pointer-events: auto;
+      background: var(--bg-card);
+      border: 2px solid var(--border-card);
+      border-radius: 20px;
+      padding: 16px 20px;
+      min-width: 248px;
+      max-width: 280px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(6px);
+    }
+
+    .status-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--text-main);
+      margin: 0 0 4px 0;
+      line-height: 1.2;
+    }
+
+    .status-meta {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .status-best {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .status-divider {
+      height: 1px;
+      background: rgba(150, 122, 84, 0.22);
+      margin-bottom: 12px;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .metric-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .metric-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sub);
+      width: 32px;
+      flex-shrink: 0;
+    }
+
+    .metric-track {
+      flex: 1;
+      height: 8px;
+      background: var(--track);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .metric-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e3944c 0%, #cf6a4d 100%);
+      transition: width 0.25s ease;
+    }
+
+    /* Toolbar (Top-Right on Desktop, Bottom on Portrait Mobile) */
+    .toolbar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      appearance: none;
+      background: var(--bg-card);
+      border: 2px solid var(--border-card);
+      border-radius: 14px;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      height: 44px;
+      padding: 0 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(20, 11, 4, 0.22);
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn.active-toggle {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #fff6f2;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fffaf5;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-icon {
+      width: 44px;
+      padding: 0;
+    }
+
+    /* Angle & Fold HUD Pill */
+    .fold-pill {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      background: rgba(253, 247, 233, 0.94);
+      border: 2px solid var(--border-card);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      box-shadow: var(--shadow-card);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fold-pill.visible {
+      opacity: 1;
+    }
+
+    .fold-pill-badge {
+      background: var(--accent);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    /* Flight Telemetry Overlay */
+    .flight-hud {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(253, 247, 233, 0.95);
+      border: 2px solid var(--border-card);
+      border-radius: 18px;
+      padding: 12px 24px;
+      display: none;
+      align-items: center;
+      gap: 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .flight-hud.visible {
+      display: flex;
+    }
+
+    .flight-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .flight-stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .flight-stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    /* Modals (Settlement & Leaderboard) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(24, 14, 7, 0.62);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-card);
+      border-radius: 26px;
+      padding: 26px 28px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 18px 48px rgba(15, 8, 2, 0.45);
+      color: var(--text-main);
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      font-size: 22px;
+      color: var(--text-sub);
+      cursor: pointer;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover {
+      background: rgba(150, 122, 84, 0.15);
+    }
+
+    .settlement-score {
+      text-align: center;
+      padding: 16px;
+      background: rgba(226, 214, 193, 0.38);
+      border-radius: 18px;
+      margin-bottom: 16px;
+    }
+
+    .settlement-dist {
+      font-size: 42px;
+      font-weight: 900;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+
+    .settlement-sub {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-top: 6px;
+    }
+
+    .settlement-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .settlement-box {
+      background: #fffdf8;
+      border: 1.5px solid var(--border-card);
+      border-radius: 14px;
+      padding: 10px 14px;
+      text-align: center;
+    }
+
+    .settlement-box-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .settlement-box-lbl {
+      font-size: 12px;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+    }
+
+    /* Leaderboard Tabs & List */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-card);
+      background: transparent;
+      color: var(--text-sub);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .lb-list {
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      padding: 10px 14px;
+      background: #fffdf8;
+      border: 1.5px solid rgba(150, 122, 84, 0.22);
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .lb-row.me {
+      border-color: var(--accent);
+      background: #fff3ee;
+    }
+
+    .lb-rank {
+      width: 34px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+
+    .lb-row.top-3 .lb-rank {
+      color: var(--accent);
+    }
+
+    .lb-name {
+      flex: 1;
+      color: var(--text-main);
+    }
+
+    .lb-dist {
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 40;
+      background: rgba(58, 42, 26, 0.92);
+      color: #fdf7e9;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile & Portrait Layout */
+    @media (max-width: 768px), (orientation: portrait) {
+      .hud-layer {
+        padding: 12px 14px;
+      }
+
+      .status-card {
+        padding: 12px 14px;
+        min-width: 196px;
+        max-width: 220px;
+        border-radius: 16px;
+      }
+
+      .status-title {
+        font-size: 17px;
+      }
+
+      .status-meta {
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+
+      .status-divider {
+        margin-bottom: 8px;
+      }
+
+      .metric-row {
+        margin-bottom: 6px;
+      }
+
+      .metric-label {
+        font-size: 12px;
+      }
+
+      .hud-top {
+        flex-direction: column;
+        align-items: stretch;
+        height: 100%;
+        justify-content: space-between;
+      }
+
+      .toolbar {
+        justify-content: center;
+        gap: 8px;
+        padding-bottom: env(safe-area-inset-bottom, 4px);
+      }
+
+      .btn {
+        height: 44px;
+        padding: 0 12px;
+        font-size: 13px;
+        border-radius: 12px;
+      }
+
+      .btn-icon {
+        width: 44px;
+      }
+
+      .fold-pill {
+        bottom: 78px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="hud-layer" id="hud-origami">
+    <div class="hud-top">
+      <!-- Top-Left Status Card -->
+      <div class="status-card">
+        <h1 class="status-title">纸飞机模拟器</h1>
+        <div class="status-meta">
+          <span id="stat-layers">1 层</span> · <span id="stat-creases">0 折痕</span>
+          <span class="status-best" id="stat-best">最佳 0.0 m</span>
+        </div>
+        <div class="status-divider"></div>
+        <div class="metric-row">
+          <span class="metric-label">配重</span>
+          <div class="metric-track"><div class="metric-fill" id="bar-weight" style="width: 50%"></div></div>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">对称</span>
+          <div class="metric-track"><div class="metric-fill" id="bar-symmetry" style="width: 100%"></div></div>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">厚度</span>
+          <div class="metric-track"><div class="metric-fill" id="bar-thickness" style="width: 12%"></div></div>
+        </div>
+      </div>
+
+      <!-- Top-Right (or Mobile Bottom) Toolbar -->
+      <div class="toolbar">
+        <button class="btn" id="btn-undo" title="撤销 (Ctrl+Z)" disabled>撤销</button>
+        <button class="btn active-toggle" id="btn-snap">吸附 开</button>
+        <button class="btn" id="btn-reset">重置</button>
+        <button class="btn" id="btn-record" title="录制折纸过程与视角">● 录制</button>
+        <button class="btn" id="btn-replay" title="慢速流畅回放录制或导入的代码">▶ 回放</button>
+        <button class="btn" id="btn-share" title="生成或导入折法分享链接">分享</button>
+        <button class="btn btn-icon" id="btn-sound" title="音效开关">🔊</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Fold / Unfold Angle Pill -->
+  <div class="fold-pill" id="fold-pill">
+    <span class="fold-pill-badge" id="fold-pill-mode">折叠</span>
+    <span id="fold-pill-text">180°</span>
+  </div>
+
+  <!-- Flight Telemetry HUD -->
+  <div class="flight-hud" id="flight-hud">
+    <div class="flight-stat">
+      <span class="flight-stat-val" id="fly-dist">0.0 m</span>
+      <span class="flight-stat-label">飞行距离</span>
+    </div>
+    <div class="flight-stat">
+      <span class="flight-stat-val" id="fly-alt">1.6 m</span>
+      <span class="flight-stat-label">当前高度</span>
+    </div>
+    <div class="flight-stat">
+      <span class="flight-stat-val" id="fly-spd">0.0 m/s</span>
+      <span class="flight-stat-label">空速</span>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Settlement Modal -->
+  <div class="modal-backdrop" id="modal-settlement">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">试飞结算</h2>
+        <button class="modal-close" id="btn-close-settle">✕</button>
+      </div>
+      <div class="settlement-score">
+        <div class="settlement-dist" id="settle-dist">0.0 m</div>
+        <div class="settlement-sub" id="settle-record-note">本次有效飞行距离</div>
+      </div>
+      <div class="settlement-grid">
+        <div class="settlement-box">
+          <div class="settlement-box-val" id="settle-best">0.0 m</div>
+          <div class="settlement-box-lbl">个人最佳</div>
+        </div>
+        <div class="settlement-box">
+          <div class="settlement-box-val" id="settle-rank">#--</div>
+          <div class="settlement-box-lbl">全球排名</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-continue-fold">继续修整</button>
+        <button class="btn primary" id="btn-new-paper">换一张新纸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div class="modal-backdrop" id="modal-leaderboard">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">飞行排行榜</h2>
+        <button class="modal-close" id="btn-close-lb">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="global">全球总榜</button>
+        <button class="tab-btn" data-tab="region">区域榜</button>
+        <button class="tab-btn" data-tab="friends">好友榜</button>
+      </div>
+      <div class="lb-list" id="lb-list"></div>
+    </div>
+  </div>
+
+  <!-- Replay Input Modal -->
+  <div class="modal-backdrop" id="modal-replay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">回放折法</h2>
+        <button class="modal-close" id="btn-close-replay">✕</button>
+      </div>
+      <div style="font-size:13px;color:var(--text-sub);margin-bottom:8px;font-weight:600;" id="replay-status-text">当前录制：0 步</div>
+      <textarea id="replay-input" rows="4" style="width:100%;border-radius:12px;border:1.5px solid var(--border-card);padding:10px;font-family:monospace;font-size:12px;background:#fffdf8;color:var(--text-main);resize:vertical;margin-bottom:14px;" placeholder="默认显示当前录制的代码，也可以粘贴他人分享的 #fold=... 链接或代码"></textarea>
+      <div class="modal-actions">
+        <button class="btn" id="btn-cancel-replay">取消</button>
+        <button class="btn primary" id="btn-start-replay">开始回放</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share / Import Fold Modal -->
+  <div class="modal-backdrop" id="modal-share">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">折法分享与导入</h2>
+        <button class="modal-close" id="btn-close-share">✕</button>
+      </div>
+      <div style="font-size:13px;color:var(--text-sub);margin-bottom:8px;font-weight:600;" id="share-status-text">当前录制：0 步</div>
+      <textarea id="share-output" readonly rows="3" style="width:100%;border-radius:12px;border:1.5px solid var(--border-card);padding:10px;font-family:monospace;font-size:12px;background:#fffdf8;color:var(--text-main);resize:none;margin-bottom:10px;" placeholder="请先点击「● 录制」折几步后再分享"></textarea>
+      <button class="btn primary" id="btn-copy-share" style="width:100%;margin-bottom:14px;">复制分享链接 / 代码</button>
+      <div class="status-divider"></div>
+      <div style="font-size:13px;color:var(--text-sub);margin-bottom:8px;font-weight:600;">导入他人分享的折法链接或代码：</div>
+      <textarea id="share-input" rows="3" style="width:100%;border-radius:12px;border:1.5px solid var(--border-card);padding:10px;font-family:monospace;font-size:12px;background:#fffdf8;color:var(--text-main);resize:none;margin-bottom:10px;" placeholder="在此粘贴包含 #fold=... 的链接或代码"></textarea>
+      <button class="btn" id="btn-import-share" style="width:100%;">加载并回放</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. Constants & Art Parameters
+      // =========================================================
+      const A4_W = 0.210;
+      const A4_H = 0.297;
+      const LAYER_GAP = 0.00010;
+      const CREASE_LIFT = 0.00003;
+      const MIN_POLY_AREA = 0.00004;
+      const STORAGE_KEY = 'paper_airplane_sim_save_v2';
+
+      const COLORS = {
+        paperFront: 0xfffaf0,
+        paperBack: 0x6eb07e,
+        crease: 0x9a7143,
+        edge: 0xb08a58,
+        previewFill: 0xcf6a4d,
+        snapPoint: 0xcf6a4d
+      };
+
+      // =========================================================
+      // 2. Web Audio Synthesizer (Paper & Flight SFX)
+      // =========================================================
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playPaperRustle(intensity = 0.5) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const dur = 0.09 + intensity * 0.08;
+        const bufferSize = Math.floor(ctx.sampleRate * dur);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          const env = Math.sin((i / bufferSize) * Math.PI);
+          data[i] = (Math.random() * 2 - 1) * env * 0.22 * intensity;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1800 + Math.random() * 600;
+        filter.Q.value = 1.4;
+
+        noise.connect(filter);
+        filter.connect(ctx.destination);
+        noise.start();
+      }
+
+      function playSnapTick() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(680, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(920, ctx.currentTime + 0.035);
+        gain.gain.setValueAtTime(0.05, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.045);
+      }
+
+      function playWhoosh() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const dur = 0.45;
+        const bufferSize = Math.floor(ctx.sampleRate * dur);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          const t = i / bufferSize;
+          const env = Math.sin(t * Math.PI) * (1 - t * 0.5);
+          data[i] = (Math.random() * 2 - 1) * env * 0.25;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(420, ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(1600, ctx.currentTime + 0.18);
+        filter.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + dur);
+        src.connect(filter);
+        filter.connect(ctx.destination);
+        src.start();
+      }
+
+      // =========================================================
+      // 3. Procedural 256px Paper Fiber Texture
+      // =========================================================
+      function createPaperTexture() {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+
+        const imgData = ctx.getImageData(0, 0, size, size);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const n = (Math.random() - 0.5) * 18;
+          const v = Math.max(0, Math.min(255, 248 + n));
+          d[i] = v;
+          d[i + 1] = v - 1;
+          d[i + 2] = v - 3;
+          d[i + 3] = 255;
+        }
+        ctx.putImageData(imgData, 0, 0);
+
+        // Subtle fiber strands
+        ctx.strokeStyle = 'rgba(176, 138, 88, 0.08)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 140; i++) {
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+          const len = 6 + Math.random() * 14;
+          const ang = Math.random() * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+          ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 2);
+        return tex;
+      }
+
+      // =========================================================
+      // 4. Three.js Scene, Camera & Lighting Setup
+      // =========================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(
+        42,
+        window.innerWidth / window.innerHeight,
+        0.03,
+        30
+      );
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Symmetric top/bottom lighting so +Y and -Y faces match in brightness and clarity
+      const hemiLight = new THREE.HemisphereLight(0xfff8ec, 0xfff8ec, 1.9);
+      scene.add(hemiLight);
+
+      const mainLight = new THREE.DirectionalLight(0xfff4dd, 2.0);
+      mainLight.position.set(-2.2, 3.0, 2.6);
+      mainLight.castShadow = true;
+      mainLight.shadow.mapSize.set(1024, 1024);
+      mainLight.shadow.camera.near = 0.5;
+      mainLight.shadow.camera.far = 12;
+      mainLight.shadow.camera.left = -0.6;
+      mainLight.shadow.camera.right = 0.6;
+      mainLight.shadow.camera.top = 0.6;
+      mainLight.shadow.camera.bottom = -0.6;
+      mainLight.shadow.bias = -0.0005;
+      scene.add(mainLight);
+
+      const bottomMainLight = new THREE.DirectionalLight(0xfff4dd, 2.0);
+      bottomMainLight.position.set(-2.2, -3.0, 2.6);
+      scene.add(bottomMainLight);
+
+      const fillLight = new THREE.DirectionalLight(0xdff0ff, 0.65);
+      fillLight.position.set(2.0, 1.5, -2.0);
+      scene.add(fillLight);
+
+      const bottomFillLight = new THREE.DirectionalLight(0xdff0ff, 0.65);
+      bottomFillLight.position.set(2.0, -1.5, -2.0);
+      scene.add(bottomFillLight);
+
+      const paperTex = createPaperTexture();
+      const matFront = new THREE.MeshStandardMaterial({
+        color: COLORS.paperFront,
+        map: paperTex,
+        roughness: 0.86,
+        metalness: 0.0,
+        side: THREE.FrontSide
+      });
+      const matBack = new THREE.MeshStandardMaterial({
+        color: COLORS.paperBack,
+        map: paperTex,
+        roughness: 0.9,
+        metalness: 0.0,
+        side: THREE.FrontSide
+      });
+      const matCrease = new THREE.MeshBasicMaterial({
+        color: COLORS.crease,
+        transparent: true,
+        opacity: 0.86,
+        side: THREE.FrontSide,
+        depthWrite: false
+      });
+      const matEdge = new THREE.MeshBasicMaterial({
+        color: COLORS.edge,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.FrontSide,
+        depthWrite: false
+      });
+
+      // Groups
+      const paperGroup = new THREE.Group();
+      scene.add(paperGroup);
+
+      const previewGroup = new THREE.Group();
+      scene.add(previewGroup);
+
+      const flightEnvGroup = new THREE.Group();
+      flightEnvGroup.visible = false;
+      scene.add(flightEnvGroup);
+
+      // Build Flight Environment (Ground + Distance Markers)
+      function buildFlightEnvironment() {
+        const groundGeo = new THREE.PlaneGeometry(240, 240);
+        const groundMat = new THREE.MeshStandardMaterial({
+          color: 0xd9c29e,
+          roughness: 0.95,
+          metalness: 0.0
+        });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = 0;
+        ground.receiveShadow = true;
+        flightEnvGroup.add(ground);
+
+        // Runway strip
+        const stripGeo = new THREE.PlaneGeometry(4, 160);
+        const stripMat = new THREE.MeshStandardMaterial({
+          color: 0xcab089,
+          roughness: 0.95
+        });
+        const strip = new THREE.Mesh(stripGeo, stripMat);
+        strip.rotation.x = -Math.PI / 2;
+        strip.position.set(0, 0.004, -70);
+        flightEnvGroup.add(strip);
+
+        // Distance ticks every 5m
+        for (let d = 5; d <= 120; d += 5) {
+          const isMajor = d % 10 === 0;
+          const lineGeo = new THREE.PlaneGeometry(isMajor ? 3.4 : 1.8, 0.08);
+          const lineMat = new THREE.MeshBasicMaterial({
+            color: isMajor ? 0xcf6a4d : 0x9a7143,
+            transparent: true,
+            opacity: isMajor ? 0.75 : 0.45
+          });
+          const tick = new THREE.Mesh(lineGeo, lineMat);
+          tick.rotation.x = -Math.PI / 2;
+          tick.position.set(0, 0.008, -d);
+          flightEnvGroup.add(tick);
+        }
+      }
+      buildFlightEnvironment();
+
+      // =========================================================
+      // 5. Origami Geometry & Folding Engine
+      // =========================================================
+      let nextPieceId = 1;
+      let nextEdgeId = 1;
+      let pieces = []; // FOLD faces
+      let foldEdges = []; // FOLD graph edges: { id, a, b, foldAngle, faceA, faceB }
+      let historyStack = [];
+      let redoStack = [];
+      let snapEnabled = true;
+      let bestDistance = 0;
+
+      // Leaderboard mock data (Global, Region, Friends)
+      const mockLeaderboard = {
+        global: [
+          { name: '折纸大师_Lin', dist: 48.6 },
+          { name: 'AeroCraft', dist: 45.2 },
+          { name: '风之翼', dist: 41.9 },
+          { name: 'PaperAce', dist: 38.4 },
+          { name: 'SakuraFold', dist: 35.7 },
+          { name: 'KiteRunner', dist: 32.1 },
+          { name: '纸鸢少年', dist: 28.7 },
+          { name: 'OrigamiLab', dist: 24.5 },
+          { name: 'A4Explorer', dist: 19.8 },
+          { name: '初学者小王', dist: 14.2 }
+        ],
+        region: [
+          { name: '纸鸢少年', dist: 28.7 },
+          { name: '川越微风', dist: 26.3 },
+          { name: '东京纸鹤', dist: 23.1 },
+          { name: '埼玉滑翔者', dist: 18.9 },
+          { name: '初学者小王', dist: 14.2 }
+        ],
+        friends: [
+          { name: '阿哲', dist: 31.4 },
+          { name: 'Momo', dist: 22.8 },
+          { name: '小夏', dist: 16.5 }
+        ]
+      };
+
+      function createInitialSheet() {
+        nextPieceId = 1;
+        nextEdgeId = 1;
+        foldEdges = [];
+        const hw = A4_W / 2;
+        const hh = A4_H / 2;
+        const verts = [
+          new THREE.Vector3(-hw, 0, -hh),
+          new THREE.Vector3(hw, 0, -hh),
+          new THREE.Vector3(hw, 0, hh),
+          new THREE.Vector3(-hw, 0, hh)
+        ];
+        verts.forEach((v) => { v.cp = { x: v.x, z: v.z }; });
+        pieces = [
+          {
+            id: nextPieceId++,
+            vertices: verts,
+            normal: new THREE.Vector3(0, 1, 0),
+            isFlipped: false,
+            layerIndex: 0,
+            layerRank: 1,
+            hingeLine: null,
+            hingeEdgeId: null,
+            hingeAngle: Math.PI,
+            creases: []
+          }
+        ];
+      }
+
+      function clonePieces(src) {
+        return src.map((p) => ({
+          id: p.id,
+          vertices: p.vertices.map((v) => { const c = v.clone(); if (v.cp) c.cp = { x: v.cp.x, z: v.cp.z }; return c; }),
+          normal: p.normal.clone(),
+          isFlipped: p.isFlipped,
+          layerIndex: p.layerIndex,
+          layerRank: p.layerRank || (p.layerIndex + 1),
+          hingeLine: p.hingeLine
+            ? { a: p.hingeLine.a.clone(), b: p.hingeLine.b.clone() }
+            : null,
+          hingeEdgeId: p.hingeEdgeId || null,
+          hingeAngle: p.hingeAngle,
+          creases: p.creases.map((c) => ({ a: c.a.clone(), b: c.b.clone() }))
+        }));
+      }
+
+      function cloneEdges(src) {
+        return src.map((e) => ({
+          id: e.id,
+          a: e.a.clone(),
+          b: e.b.clone(),
+          foldAngle: e.foldAngle,
+          faceA: e.faceA,
+          faceB: e.faceB
+        }));
+      }
+
+      function saveHistory() {
+        historyStack.push({ pieces: clonePieces(pieces), edges: cloneEdges(foldEdges) });
+        if (historyStack.length > 60) historyStack.shift();
+        redoStack = [];
+        updateToolbarButtons();
+        saveToLocalStorage();
+      }
+
+      function undo(fromPlayback = false) {
+        if (historyStack.length === 0 || gameMode !== 'origami') return;
+        if (recordState.active && !fromPlayback) recordState.steps.push({ t: 'u' });
+        redoStack.push({ pieces: clonePieces(pieces), edges: cloneEdges(foldEdges) });
+        const snap = historyStack.pop();
+        pieces = snap.pieces;
+        foldEdges = snap.edges;
+        playPaperRustle(0.35);
+        rebuildPaperMeshes();
+        updateMetricsUI();
+        updateToolbarButtons();
+        saveToLocalStorage();
+      }
+
+      function redo(fromPlayback = false) {
+        if (redoStack.length === 0 || gameMode !== 'origami') return;
+        if (recordState.active && !fromPlayback) recordState.steps.push({ t: 'r' });
+        historyStack.push({ pieces: clonePieces(pieces), edges: cloneEdges(foldEdges) });
+        const snap = redoStack.pop();
+        pieces = snap.pieces;
+        foldEdges = snap.edges;
+        playPaperRustle(0.35);
+        rebuildPaperMeshes();
+        updateMetricsUI();
+        updateToolbarButtons();
+        saveToLocalStorage();
+      }
+
+      function resetPaper() {
+        if (gameMode !== 'origami') {
+          exitFlightMode();
+        }
+        historyStack = [];
+        redoStack = [];
+        createInitialSheet();
+        playPaperRustle(0.5);
+        rebuildPaperMeshes();
+        updateMetricsUI();
+        updateToolbarButtons();
+        saveToLocalStorage();
+        showToast('已换一张新的 A4 纸');
+      }
+
+      // FOLD Graph Helpers
+      function distPointToSegXZ(pt, a, b) {
+        const abx = b.x - a.x, abz = b.z - a.z;
+        const l2 = abx * abx + abz * abz;
+        if (l2 < 1e-12) return Math.hypot(pt.x - a.x, pt.z - a.z);
+        const t = Math.max(0, Math.min(1, ((pt.x - a.x) * abx + (pt.z - a.z) * abz) / l2));
+        return Math.hypot(pt.x - (a.x + t * abx), pt.z - (a.z + t * abz));
+      }
+
+      function distPointToPolyXZ(pt, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i].x, zi = poly[i].z;
+          const xj = poly[j].x, zj = poly[j].z;
+          const inter = ((zi > pt.z) !== (zj > pt.z)) &&
+            (pt.x < (xj - xi) * (pt.z - zi) / ((zj - zi) || 1e-12) + xi);
+          if (inter) inside = !inside;
+        }
+        if (inside) return 0;
+        let minD = Infinity;
+        for (let i = 0; i < poly.length; i++) {
+          minD = Math.min(minD, distPointToSegXZ(pt, poly[i], poly[(i + 1) % poly.length]));
+        }
+        return minD;
+      }
+
+      function polysOverlapXZ(polyA, polyB) {
+        const ptInPoly = (pt, poly) => {
+          let inside = false;
+          for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const xi = poly[i].x, zi = poly[i].z;
+            const xj = poly[j].x, zj = poly[j].z;
+            const intersect = ((zi > pt.z) !== (zj > pt.z)) &&
+              (pt.x < (xj - xi) * (pt.z - zi) / ((zj - zi) || 1e-12) + xi);
+            if (intersect) inside = !inside;
+          }
+          return inside;
+        };
+        const segInter = (a1, a2, b1, b2) => {
+          const d = (a2.x - a1.x) * (b2.z - b1.z) - (a2.z - a1.z) * (b2.x - b1.x);
+          if (Math.abs(d) < 1e-10) return false;
+          const t = ((b1.x - a1.x) * (b2.z - b1.z) - (b1.z - a1.z) * (b2.x - b1.x)) / d;
+          const u = ((b1.x - a1.x) * (a2.z - a1.z) - (b1.z - a1.z) * (a2.x - a1.x)) / d;
+          return t > 1e-4 && t < 1 - 1e-4 && u > 1e-4 && u < 1 - 1e-4;
+        };
+        for (const v of polyA) if (ptInPoly(v, polyB)) return true;
+        for (const v of polyB) if (ptInPoly(v, polyA)) return true;
+        for (let i = 0; i < polyA.length; i++) {
+          const a1 = polyA[i], a2 = polyA[(i + 1) % polyA.length];
+          for (let j = 0; j < polyB.length; j++) {
+            if (segInter(a1, a2, polyB[j], polyB[(j + 1) % polyB.length])) return true;
+          }
+        }
+        return false;
+      }
+
+      // =========================================================
+      // Topology Kernel (FOLD Graph: foldEdges + layerIndex)
+      // Sole authority for connectivity, active hinges, & BFS sets
+      // =========================================================
+      function getActiveHinges(faceId) {
+        return foldEdges.filter((e) => e.foldAngle >= 0.06 && (e.faceA === faceId || e.faceB === faceId));
+      }
+
+      // Unified FOLD-graph BFS for folding: collects rootPiece, flat-connected
+      // neighbors on moving side, upper folded descendants, and upper coplanar flaps.
+      function collectMovingFoldIds(rootPiece, mid, splitDir, viewN) {
+        const facingSign = viewN.dot(rootPiece.normal) >= 0 ? 1 : -1;
+        const rootDepth = rootPiece.layerIndex * facingSign;
+        const movingIds = new Set([rootPiece.id]);
+        const queue = [rootPiece.id];
+        while (queue.length > 0) {
+          const curId = queue.shift();
+          const curPiece = pieces.find((x) => x.id === curId);
+          const curDepth = curPiece ? curPiece.layerIndex * facingSign : 0;
+          for (const e of foldEdges) {
+            const otherId = e.faceA === curId ? e.faceB : (e.faceB === curId ? e.faceA : null);
+            if (!otherId || movingIds.has(otherId)) continue;
+            const other = pieces.find((x) => x.id === otherId);
+            if (!other) continue;
+            const dA = new THREE.Vector3().subVectors(e.a, mid).dot(splitDir);
+            const dB = new THREE.Vector3().subVectors(e.b, mid).dot(splitDir);
+            if (e.foldAngle < 0.06) {
+              if (Math.abs(other.normal.dot(viewN)) >= 0.85 && (dA < -1e-5 || dB < -1e-5)) {
+                movingIds.add(otherId);
+                queue.push(otherId);
+              }
+            } else if (dA < 0.001 || dB < 0.001 || other.vertices.some((v) => new THREE.Vector3().subVectors(v, mid).dot(splitDir) < -0.0015)) {
+              // Follow folded-onto direction (higher depth along facingSign), OR
+              // carry a flap whose primary hinge is this edge (e.g. tucked underneath after an outer fold)
+              const isAttachedFlap = other.hingeEdgeId === e.id;
+              if (other.layerIndex * facingSign > rootDepth || isAttachedFlap) {
+                movingIds.add(otherId);
+                queue.push(otherId);
+              }
+            }
+          }
+          // Also carry upper coplanar flaps whose active hinges lie strictly on moving side
+          for (const cand of pieces) {
+            if (movingIds.has(cand.id)) continue;
+            if (cand.layerIndex * facingSign <= rootPiece.layerIndex * facingSign) continue;
+            const candHinges = getActiveHinges(cand.id);
+            if (candHinges.length === 0) continue;
+            const allHingesOnMoving = candHinges.every((he) => {
+              const dA = new THREE.Vector3().subVectors(he.a, mid).dot(splitDir);
+              const dB = new THREE.Vector3().subVectors(he.b, mid).dot(splitDir);
+              return dA < -0.001 && dB < -0.001;
+            });
+            if (allHingesOnMoving) {
+              movingIds.add(cand.id);
+              queue.push(cand.id);
+            }
+          }
+        }
+        return movingIds;
+      }
+
+      // Normalize bottom-to-top faceOrders (0..N-1) and prune stale edges
+      function normalizeLayerOrder() {
+        const validIds = new Set(pieces.map((p) => p.id));
+        foldEdges = foldEdges.filter((e) => validIds.has(e.faceA) && validIds.has(e.faceB));
+        pieces.sort((a, b) => a.layerIndex - b.layerIndex);
+        pieces.forEach((p, idx) => {
+          p.layerIndex = idx;
+          p.layerRank = idx + 1;
+          // Sync active hingeLine from foldEdges; if current hinge unfolded flat,
+          // promote any remaining active (foldAngle >= 0.06) folded edge on this face!
+          let he = p.hingeEdgeId ? foldEdges.find((e) => e.id === p.hingeEdgeId) : null;
+          if (!he || he.foldAngle < 0.06) {
+            he = foldEdges.find((e) => {
+              if (e.foldAngle < 0.06 || (e.faceA !== p.id && e.faceB !== p.id)) return false;
+              const otherId = e.faceA === p.id ? e.faceB : e.faceA;
+              const other = pieces.find((x) => x.id === otherId);
+              return other && other.hingeEdgeId !== e.id && other.layerIndex < p.layerIndex;
+            }) || null;
+          }
+          if (!he) {
+            p.hingeLine = null;
+            p.hingeEdgeId = null;
+            p.hingeAngle = 0;
+          } else {
+            p.hingeEdgeId = he.id;
+            p.hingeLine = { a: he.a.clone(), b: he.b.clone() };
+            p.hingeAngle = he.foldAngle;
+          }
+        });
+      }
+
+      // Graph BFS for Unfold: collect all faces connected to rootPiece without crossing any collinear edge on rootPiece.hingeLine
+      function collectUnfoldIds(rootPiece, explicitEdge) {
+        const ids = new Set([rootPiece.id]);
+        const activeEdge = explicitEdge || (rootPiece.hingeEdgeId ? foldEdges.find((e) => e.id === rootPiece.hingeEdgeId) : null);
+        const hLine = activeEdge ? { a: activeEdge.a, b: activeEdge.b } : rootPiece.hingeLine;
+        if (!hLine) return ids;
+        const hA = hLine.a, hB = hLine.b;
+        const hDir = new THREE.Vector3().subVectors(hB, hA).normalize();
+        const hPerp = new THREE.Vector3().crossVectors(rootPiece.normal, hDir).normalize();
+        const rootCent = computePolyCentroid(rootPiece.vertices);
+        const rootSide = new THREE.Vector3().subVectors(rootCent, hA).dot(hPerp);
+
+        const distLineU = (pt, a, b) => {
+          const ab = new THREE.Vector3().subVectors(b, a);
+          const len = ab.length();
+          if (len < 1e-10) return pt.distanceTo(a);
+          const ap = new THREE.Vector3().subVectors(pt, a);
+          return new THREE.Vector3().crossVectors(ap, ab).length() / len;
+        };
+        const isOnRootHinge = (a, b) =>
+          distLineU(a, hA, hB) < 0.0005 && distLineU(b, hA, hB) < 0.0005;
+
+        // Determine fold stack direction from rootPiece's hinge edge (strictly acyclic DAG)
+        const rootEdge = activeEdge;
+        const rootBaseId = rootEdge ? (rootEdge.faceA === rootPiece.id ? rootEdge.faceB : rootEdge.faceA) : null;
+        const rootBase = rootBaseId ? pieces.find((x) => x.id === rootBaseId) : null;
+        const unfoldDirSign = (!rootBase || rootPiece.layerIndex >= rootBase.layerIndex) ? 1 : -1;
+
+        // Seed only with child faces on the moving side of any collinear hinge on hA..hB
+        for (const e of foldEdges) {
+          if (e.foldAngle < 0.06 || !isOnRootHinge(e.a, e.b)) continue;
+          const fa = pieces.find((x) => x.id === e.faceA);
+          const fb = pieces.find((x) => x.id === e.faceB);
+          if (!fa || !fb) continue;
+          let movingFace = null;
+          if (fa.hingeEdgeId === e.id && fb.hingeEdgeId !== e.id) {
+            if ((fa.layerIndex - fb.layerIndex) * unfoldDirSign > 0) movingFace = fa;
+          } else if (fb.hingeEdgeId === e.id && fa.hingeEdgeId !== e.id) {
+            if ((fb.layerIndex - fa.layerIndex) * unfoldDirSign > 0) movingFace = fb;
+          } else {
+            movingFace = ((fa.layerIndex - fb.layerIndex) * unfoldDirSign >= 0) ? fa : fb;
+          }
+          if (movingFace && !ids.has(movingFace.id)) {
+            const cCent = computePolyCentroid(movingFace.vertices);
+            const cSide = new THREE.Vector3().subVectors(cCent, hA).dot(hPerp);
+            if (cSide * rootSide >= -1e-6) ids.add(movingFace.id);
+          }
+        }
+
+        // BFS across flat-connected edges on the moving side and outward to upper folded faces
+        const queue = Array.from(ids);
+        while (queue.length > 0) {
+          const curId = queue.shift();
+          const curPiece = pieces.find((x) => x.id === curId);
+          const curLayer = curPiece ? curPiece.layerIndex : 0;
+          for (const e of foldEdges) {
+            if (isOnRootHinge(e.a, e.b)) continue; // Never cross the unfolding hinge line!
+            const otherId = e.faceA === curId ? e.faceB : (e.faceB === curId ? e.faceA : null);
+            if (otherId && !ids.has(otherId)) {
+              const other = pieces.find((x) => x.id === otherId);
+              if (other) {
+                const cCent = computePolyCentroid(other.vertices);
+                const cSide = new THREE.Vector3().subVectors(cCent, hA).dot(hPerp);
+                const isFlatSameSide = e.foldAngle < 0.06 && cSide * rootSide >= -1e-4;
+                const isAttachedFlap = other.hingeEdgeId === e.id;
+                const isUpperFolded = e.foldAngle >= 0.06 && ((other.layerIndex - curLayer) * unfoldDirSign > 0 || isAttachedFlap);
+                if (isFlatSameSide || isUpperFolded) {
+                  ids.add(otherId);
+                  queue.push(otherId);
+                }
+              }
+            }
+          }
+        }
+        return ids;
+      }
+
+      function computePolyArea(verts) {
+        if (verts.length < 3) return 0;
+        const v0 = verts[0];
+        let area = 0;
+        const e1 = new THREE.Vector3();
+        const e2 = new THREE.Vector3();
+        const cross = new THREE.Vector3();
+        for (let i = 1; i < verts.length - 1; i++) {
+          e1.subVectors(verts[i], v0);
+          e2.subVectors(verts[i + 1], v0);
+          cross.crossVectors(e1, e2);
+          area += cross.length() * 0.5;
+        }
+        return area;
+      }
+
+      function computePolyCentroid(verts) {
+        const c = new THREE.Vector3();
+        if (verts.length === 0) return c;
+        for (const v of verts) c.add(v);
+        c.divideScalar(verts.length);
+        return c;
+      }
+
+      function reflectPointAcrossLine(pt, linePt, lineDir, planeNormal) {
+        const perp = new THREE.Vector3().crossVectors(planeNormal, lineDir).normalize();
+        const rel = new THREE.Vector3().subVectors(pt, linePt);
+        const dist = rel.dot(perp);
+        const out = pt.clone().addScaledVector(perp, -2 * dist);
+        if (pt.cp) out.cp = { x: pt.cp.x, z: pt.cp.z };
+        return out;
+      }
+
+      function rotatePointAroundAxis(pt, linePt, lineDir, angle) {
+        const q = new THREE.Quaternion().setFromAxisAngle(lineDir, angle);
+        const out = pt.clone().sub(linePt).applyQuaternion(q).add(linePt);
+        if (pt.cp) out.cp = { x: pt.cp.x, z: pt.cp.z };
+        return out;
+      }
+
+      function splitPolygonByPlane(verts, linePt, splitNormal) {
+        const pos = [];
+        const neg = [];
+        const intersections = [];
+        const eps = 1e-6;
+        const n = verts.length;
+        if (n < 3) return { pos, neg, intersections };
+
+        const dists = verts.map((v) => new THREE.Vector3().subVectors(v, linePt).dot(splitNormal));
+
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n;
+          const vi = verts[i];
+          const vj = verts[j];
+          const di = dists[i];
+          const dj = dists[j];
+
+          const cloneWithCp = (v) => {
+            const c = v.clone();
+            if (v.cp) c.cp = { x: v.cp.x, z: v.cp.z };
+            return c;
+          };
+          if (di >= -eps) pos.push(cloneWithCp(vi));
+          if (di <= eps) neg.push(cloneWithCp(vi));
+          if (Math.abs(di) <= eps) intersections.push(cloneWithCp(vi));
+
+          if ((di > eps && dj < -eps) || (di < -eps && dj > eps)) {
+            const t = di / (di - dj);
+            const inter = vi.clone().lerp(vj, t);
+            if (vi.cp && vj.cp) {
+              inter.cp = {
+                x: vi.cp.x + (vj.cp.x - vi.cp.x) * t,
+                z: vi.cp.z + (vj.cp.z - vi.cp.z) * t
+              };
+            }
+            pos.push(cloneWithCp(inter));
+            neg.push(cloneWithCp(inter));
+            intersections.push(cloneWithCp(inter));
+          }
+        }
+
+        const dedup = (arr) => {
+          const out = [];
+          for (const p of arr) {
+            if (out.length === 0 || out[out.length - 1].distanceToSquared(p) > 1e-10) {
+              out.push(p);
+            }
+          }
+          if (out.length > 1 && out[0].distanceToSquared(out[out.length - 1]) < 1e-10) {
+            out.pop();
+          }
+          return out;
+        };
+
+        return {
+          pos: dedup(pos),
+          neg: dedup(neg),
+          intersections: dedup(intersections)
+        };
+      }
+
+      // =========================================================
+      // 6. Render Paper Meshes & Creases
+      // =========================================================
+      function clearGroup(grp) {
+        while (grp.children.length > 0) {
+          const child = grp.children[0];
+          grp.remove(child);
+          if (child.geometry) child.geometry.dispose();
+        }
+      }
+
+      function buildPolygonGeometry(verts, normal) {
+        const geo = new THREE.BufferGeometry();
+        if (verts.length < 3) return geo;
+
+        // Project onto local 2D basis of `normal` so concave merged polygons triangulate cleanly
+        const ref = Math.abs(normal.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+        const uAxis = new THREE.Vector3().crossVectors(ref, normal).normalize();
+        const vAxis = new THREE.Vector3().crossVectors(normal, uAxis).normalize();
+        const origin = verts[0];
+        const pts2D = verts.map((v) => {
+          const rel = new THREE.Vector3().subVectors(v, origin);
+          return new THREE.Vector2(rel.dot(uAxis), rel.dot(vAxis));
+        });
+
+        const faces = THREE.ShapeUtils.triangulateShape(pts2D, []);
+        const positions = [];
+        const uvs = [];
+        const uvOf = (v) => [(v.x + A4_W / 2) / A4_W, (v.z + A4_H / 2) / A4_H];
+
+        for (const [i0, i1, i2] of faces) {
+          const a = verts[i0], b = verts[i1], c = verts[i2];
+          // Ensure triangle winding matches `normal`
+          const e1 = new THREE.Vector3().subVectors(b, a);
+          const e2 = new THREE.Vector3().subVectors(c, a);
+          const triN = new THREE.Vector3().crossVectors(e1, e2);
+          const vb = triN.dot(normal) < 0 ? c : b;
+          const vc = triN.dot(normal) < 0 ? b : c;
+          positions.push(a.x, a.y, a.z, vb.x, vb.y, vb.z, vc.x, vc.y, vc.z);
+          const ua = uvOf(a), ub = uvOf(vb), uc = uvOf(vc);
+          uvs.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
+        }
+
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      function getAngledBasePiece(piece) {
+        const visited = new Set([piece.id]);
+        let cur = piece;
+        while (cur && cur.hingeEdgeId) {
+          const he = foldEdges.find((e) => e.id === cur.hingeEdgeId);
+          if (!he) break;
+          const otherId = he.faceA === cur.id ? he.faceB : he.faceA;
+          if (visited.has(otherId)) break;
+          const base = pieces.find((x) => x.id === otherId);
+          if (!base) break;
+          if (Math.abs(cur.normal.dot(base.normal)) < 0.95) {
+            return base;
+          }
+          visited.add(otherId);
+          cur = base;
+        }
+        return null;
+      }
+
+      function getPieceRenderOffset(piece, visited = new Set()) {
+        if (visited.has(piece.id)) return new THREE.Vector3();
+        visited.add(piece.id);
+        const rootBase = pieces.find((p) => p.hingeEdgeId === null) || pieces[0];
+        if (rootBase && Math.abs(piece.normal.dot(rootBase.normal)) > 0.98) {
+          return piece.normal.clone().multiplyScalar(piece.layerIndex * LAYER_GAP);
+        }
+        const base = getAngledBasePiece(piece);
+        if (!base) {
+          return piece.normal.clone().multiplyScalar(piece.layerIndex * LAYER_GAP);
+        }
+        // Compute a single shared baseOffset across all coplanar wing pieces so they stay flush
+        const coplanar = pieces.filter((p) => p.normal.dot(piece.normal) > 0.98);
+        coplanar.sort((a, b) => a.layerIndex - b.layerIndex);
+        const sharedBaseOffset = new THREE.Vector3();
+        let baseCount = 0;
+        for (const cp of coplanar) {
+          const b = getAngledBasePiece(cp);
+          if (b && !visited.has(b.id)) {
+            sharedBaseOffset.add(getPieceRenderOffset(b, new Set([...visited, cp.id])));
+            baseCount++;
+          }
+        }
+        let baseLTotal = 0;
+        let baseLCount = 0;
+        for (const cp of coplanar) {
+          const b = getAngledBasePiece(cp);
+          if (b) {
+            baseLTotal += b.layerIndex;
+            baseLCount++;
+          }
+        }
+        if (baseCount > 0) {
+          sharedBaseOffset.divideScalar(baseCount);
+        } else {
+          sharedBaseOffset.copy(getPieceRenderOffset(base, visited));
+        }
+        // Keep angled wing root clear of any flat layers (e.g. an unfolded opposite wing) between base and wing
+        if (baseLCount > 0) {
+          const avgWingL = coplanar.reduce((s, p) => s + p.layerIndex, 0) / coplanar.length;
+          const avgBaseL = baseLTotal / baseLCount;
+          const minWingL = coplanar[0].layerIndex;
+          const maxWingL = coplanar[coplanar.length - 1].layerIndex;
+          const bNorm = base.normal;
+          let curProj = sharedBaseOffset.dot(bNorm);
+          if (avgWingL > avgBaseL) {
+            let maxFlatBelow = -Infinity;
+            for (const q of pieces) {
+              if (q.normal.dot(bNorm) > 0.98 && q.layerIndex < minWingL) {
+                if (q.layerIndex > maxFlatBelow) maxFlatBelow = q.layerIndex;
+              }
+            }
+            if (maxFlatBelow > -Infinity) {
+              const targetProj = (maxFlatBelow + 0.5) * LAYER_GAP;
+              if (curProj < targetProj) sharedBaseOffset.addScaledVector(bNorm, targetProj - curProj);
+            }
+          } else if (avgWingL < avgBaseL) {
+            let minFlatAbove = Infinity;
+            for (const q of pieces) {
+              if (q.normal.dot(bNorm) > 0.98 && q.layerIndex > maxWingL) {
+                if (q.layerIndex < minFlatAbove) minFlatAbove = q.layerIndex;
+              }
+            }
+            if (minFlatAbove < Infinity) {
+              const targetProj = (minFlatAbove - 0.5) * LAYER_GAP;
+              if (curProj > targetProj) sharedBaseOffset.addScaledVector(bNorm, targetProj - curProj);
+            }
+          }
+        }
+        const localIdx = Math.max(0, coplanar.findIndex((p) => p.id === piece.id));
+        const centeredIdx = localIdx - (coplanar.length - 1) * 0.5;
+        return sharedBaseOffset.addScaledVector(piece.normal, centeredIdx * LAYER_GAP);
+      }
+
+      function buildRibbonGeometry(segments) {
+        const positions = [];
+        const dir = new THREE.Vector3();
+        const perp = new THREE.Vector3();
+        for (const seg of segments) {
+          dir.subVectors(seg.b, seg.a);
+          const len = dir.length();
+          if (len < 1e-6) continue;
+          dir.divideScalar(len);
+          perp.crossVectors(seg.normal, dir);
+          const pLen = perp.length();
+          if (pLen < 1e-6) continue;
+          perp.multiplyScalar(seg.halfWidth / pLen);
+
+          const ax0 = seg.a.x - perp.x, ay0 = seg.a.y - perp.y, az0 = seg.a.z - perp.z;
+          const ax1 = seg.a.x + perp.x, ay1 = seg.a.y + perp.y, az1 = seg.a.z + perp.z;
+          const bx1 = seg.b.x + perp.x, by1 = seg.b.y + perp.y, bz1 = seg.b.z + perp.z;
+          const bx0 = seg.b.x - perp.x, by0 = seg.b.y - perp.y, bz0 = seg.b.z - perp.z;
+
+          positions.push(
+            ax0, ay0, az0, bx0, by0, bz0, bx1, by1, bz1,
+            ax0, ay0, az0, bx1, by1, bz1, ax1, ay1, az1
+          );
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        return geo;
+      }
+
+      function rebuildPaperMeshes() {
+        clearGroup(paperGroup);
+        const edgeSegs = [];
+        const creaseSegs = [];
+
+        for (const piece of pieces) {
+          const offset = getPieceRenderOffset(piece);
+          const offsetVerts = piece.vertices.map((v) => v.clone().add(offset));
+
+          // Front face
+          const frontGeo = buildPolygonGeometry(offsetVerts, piece.normal);
+          const frontMesh = new THREE.Mesh(frontGeo, piece.isFlipped ? matBack : matFront);
+          frontMesh.castShadow = true;
+          frontMesh.receiveShadow = true;
+          frontMesh.userData.pieceId = piece.id;
+          paperGroup.add(frontMesh);
+
+          // Back face (offset slightly opposite so double-sided paper has crisp front/back colors)
+          const backNormal = piece.normal.clone().negate();
+          const backVerts = offsetVerts.map((v) => v.clone().addScaledVector(backNormal, 0.00002));
+          const backGeo = buildPolygonGeometry(backVerts, backNormal);
+          const backMesh = new THREE.Mesh(backGeo, piece.isFlipped ? matFront : matBack);
+          backMesh.castShadow = true;
+          backMesh.receiveShadow = true;
+          backMesh.userData.pieceId = piece.id;
+          paperGroup.add(backMesh);
+
+          // Outer edge outline ribbons on both front & back faces (triangle-based to avoid GL_LINE depth bleed)
+          const nVerts = offsetVerts.length;
+          for (let i = 0; i < nVerts; i++) {
+            const vA = offsetVerts[i];
+            const vB = offsetVerts[(i + 1) % nVerts];
+            edgeSegs.push({
+              a: vA.clone().addScaledVector(piece.normal, 0.00002),
+              b: vB.clone().addScaledVector(piece.normal, 0.00002),
+              normal: piece.normal,
+              halfWidth: 0.00028
+            });
+            edgeSegs.push({
+              a: vA.clone().addScaledVector(backNormal, 0.00004),
+              b: vB.clone().addScaledVector(backNormal, 0.00004),
+              normal: backNormal,
+              halfWidth: 0.00028
+            });
+          }
+
+          // Permanent Crease ribbons on both front & back faces
+          for (const cr of piece.creases) {
+            creaseSegs.push({
+              a: cr.a.clone().add(offset).addScaledVector(piece.normal, CREASE_LIFT),
+              b: cr.b.clone().add(offset).addScaledVector(piece.normal, CREASE_LIFT),
+              normal: piece.normal,
+              halfWidth: 0.00032
+            });
+            creaseSegs.push({
+              a: cr.a.clone().add(offset).addScaledVector(backNormal, 0.00002 + CREASE_LIFT),
+              b: cr.b.clone().add(offset).addScaledVector(backNormal, 0.00002 + CREASE_LIFT),
+              normal: backNormal,
+              halfWidth: 0.00032
+            });
+          }
+        }
+
+        if (edgeSegs.length > 0) {
+          paperGroup.add(new THREE.Mesh(buildRibbonGeometry(edgeSegs), matEdge));
+        }
+        if (creaseSegs.length > 0) {
+          paperGroup.add(new THREE.Mesh(buildRibbonGeometry(creaseSegs), matCrease));
+        }
+      }
+
+      // =========================================================
+      // 7. Aerodynamic Metrics (Weight, Symmetry, Thickness)
+      // =========================================================
+      function computeAerodynamics() {
+        let totalArea = 0;
+        let weightedZ = 0;
+        let leftArea = 0;
+        let rightArea = 0;
+        let totalCreases = 0;
+        let wingProjectedArea = 0;
+
+        for (const p of pieces) {
+          const area = computePolyArea(p.vertices);
+          const cent = computePolyCentroid(p.vertices);
+          totalArea += area;
+          weightedZ += cent.z * area;
+          totalCreases += p.creases.length;
+
+          // Projected area onto horizontal plane (XZ)
+          wingProjectedArea += area * Math.abs(p.normal.y);
+
+          if (cent.x < -0.004) leftArea += area;
+          else if (cent.x > 0.004) rightArea += area;
+        }
+
+        // CG along Z: -A4_H/2 is nose (-0.1485), +A4_H/2 is tail (+0.1485)
+        const zCm = totalArea > 0 ? weightedZ / totalArea : 0;
+        // Ideal dart CG is slightly forward (around z = -0.04)
+        const weightScore = Math.max(0, Math.min(1, 0.5 - zCm / (A4_H * 0.45)));
+
+        // Symmetry: 1.0 when leftArea == rightArea
+        const diff = Math.abs(leftArea - rightArea);
+        const symScore = totalArea > 0 ? Math.max(0, 1 - (diff / totalArea) * 2.4) : 1;
+
+        // Thickness: normalized by layer count (1 layer -> ~12%, 10+ layers -> 100%)
+        const thickScore = Math.min(1, 0.08 + (pieces.length - 1) * 0.11);
+
+        // Lateral bias for flight roll/yaw
+        const lateralBias = totalArea > 0 ? (rightArea - leftArea) / totalArea : 0;
+
+        // True stacked layer count: max number of faces overlapping at any face centroid
+        let maxStackLayers = 1;
+        for (const p of pieces) {
+          const cent = computePolyCentroid(p.vertices);
+          let count = 0;
+          for (const q of pieces) {
+            if (distPointToPolyXZ(cent, q.vertices) < 1e-4) count++;
+          }
+          if (count > maxStackLayers) maxStackLayers = count;
+        }
+        // True unique crease count: group collinear crease segments
+        const uniqueCreaseLines = [];
+        for (const e of foldEdges) {
+          const dup = uniqueCreaseLines.some((u) => {
+            const ab = new THREE.Vector3().subVectors(u.b, u.a);
+            const len = ab.length();
+            if (len < 1e-6) return false;
+            const d1 = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(e.a, u.a), ab).length() / len;
+            const d2 = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(e.b, u.a), ab).length() / len;
+            return d1 < 0.004 && d2 < 0.004;
+          });
+          if (!dup) uniqueCreaseLines.push(e);
+        }
+
+        return {
+          layers: maxStackLayers,
+          creases: uniqueCreaseLines.length,
+          weightScore,
+          symScore,
+          thickScore,
+          zCm,
+          lateralBias,
+          wingArea: wingProjectedArea
+        };
+      }
+
+      function updateMetricsUI() {
+        const m = computeAerodynamics();
+        document.getElementById('stat-layers').textContent = `${m.layers} 层`;
+        document.getElementById('stat-creases').textContent = `${m.creases} 折痕`;
+        document.getElementById('stat-best').textContent = `最佳 ${bestDistance.toFixed(1)} m`;
+
+        document.getElementById('bar-weight').style.width = `${Math.round(m.weightScore * 100)}%`;
+        document.getElementById('bar-symmetry').style.width = `${Math.round(m.symScore * 100)}%`;
+        document.getElementById('bar-thickness').style.width = `${Math.round(m.thickScore * 100)}%`;
+      }
+
+      function updateToolbarButtons() {
+        document.getElementById('btn-undo').disabled = historyStack.length === 0;
+      }
+
+      // =========================================================
+      // 8. Camera Rig (Orbit in Origami + Chase in Flight)
+      // =========================================================
+      const orbit = {
+        radius: 0.48,       // distance (0.22 ~ 1.2m)
+        target: new THREE.Vector3(0, 0, 0),
+        camDir: new THREE.Vector3(0, Math.sin(1.25), Math.cos(1.25)).normalize(),
+        camUp: new THREE.Vector3(0, Math.cos(1.25), -Math.sin(1.25)).normalize()
+      };
+
+      function updateOrigamiCamera() {
+        camera.position.copy(orbit.target).addScaledVector(orbit.camDir, orbit.radius);
+        camera.up.copy(orbit.camUp);
+        camera.lookAt(orbit.target);
+      }
+
+      function projectToTrackball(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const r = Math.max(120, Math.min(rect.width, rect.height) * 0.46);
+        const x = (clientX - cx) / r;
+        const y = (cy - clientY) / r; // +y is screen up
+        const d2 = x * x + y * y;
+        const z = d2 <= 0.5 ? Math.sqrt(1 - d2) : 0.5 / Math.sqrt(d2);
+        return new THREE.Vector3(x, y, z).normalize();
+      }
+
+      // =========================================================
+      // 9. Interactive Folding, Snapping & Unfolding
+      // =========================================================
+      const raycaster = new THREE.Raycaster();
+      let gameMode = 'origami'; // 'origami' | 'flying' | 'settled'
+
+      const dragState = {
+        active: false,
+        mode: 'none', // 'orbit' | 'fold' | 'unfold'
+        startScreen: new THREE.Vector2(),
+        lastScreen: new THREE.Vector2(),
+        pieceId: null,
+        cornerIndex: -1,
+        cornerPos: null,
+        piecePlane: null,
+        pieceNormal: null,
+        basePiece: null,
+        currentFoldResult: null,
+        unfoldAngle: Math.PI,
+        lastSnapped: false
+      };
+
+      // Pinch zoom state
+      const touchState = {
+        pointers: new Map(),
+        pinchDist: 0
+      };
+
+      function getPointerNDC(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        return new THREE.Vector2(
+          ((clientX - rect.left) / rect.width) * 2 - 1,
+          -((clientY - rect.top) / rect.height) * 2 + 1
+        );
+      }
+
+      function worldToScreen(pt) {
+        const v = pt.clone().project(camera);
+        const rect = renderer.domElement.getBoundingClientRect();
+        return new THREE.Vector2(
+          (v.x * 0.5 + 0.5) * rect.width + rect.left,
+          (-v.y * 0.5 + 0.5) * rect.height + rect.top
+        );
+      }
+
+      // Find topmost corner near pointer
+      function hitTestCorner(clientX, clientY, isTouch) {
+        const tol = isTouch ? 24 : 16;
+        let best = null;
+        let bestScore = Infinity;
+
+        // Sort pieces by closeness to camera along view direction
+        const toCam = camera.position.clone().sub(orbit.target).normalize();
+        const depthOf = (p) => p.layerIndex * p.normal.dot(toCam);
+        const sorted = [...pieces].sort((a, b) => depthOf(b) - depthOf(a));
+        for (const p of sorted) {
+          const offset = p.normal.clone().multiplyScalar(p.layerIndex * LAYER_GAP);
+          for (let i = 0; i < p.vertices.length; i++) {
+            const worldPt = p.vertices[i].clone().add(offset);
+            const scr = worldToScreen(worldPt);
+            const d = Math.hypot(scr.x - clientX, scr.y - clientY);
+            if (d <= tol) {
+              const score = d - depthOf(p) * 2;
+              if (score < bestScore) {
+                bestScore = score;
+                best = { piece: p, cornerIndex: i, worldPt };
+              }
+            }
+          }
+        }
+        if (best) {
+          const distSeg = (pt, a, b) => {
+            const ab = new THREE.Vector3().subVectors(b, a);
+            const len2 = ab.lengthSq();
+            if (len2 < 1e-10) return pt.distanceTo(a);
+            const t = Math.max(0, Math.min(1, new THREE.Vector3().subVectors(pt, a).dot(ab) / len2));
+            return pt.distanceTo(a.clone().addScaledVector(ab, t));
+          };
+          // If the grabbed corner sits right on an active hinge joint, walk down via foldEdges to its base layer
+          let cur = best.piece;
+          const vPos = cur.vertices[best.cornerIndex].clone();
+          const visitedHit = new Set([cur.id]);
+          while (true) {
+            let base = null;
+            let baseId = null;
+            for (const e of getActiveHinges(cur.id)) {
+              if (distSeg(vPos, e.a, e.b) >= 0.003) continue;
+              const candId = e.faceA === cur.id ? e.faceB : e.faceA;
+              if (visitedHit.has(candId)) continue;
+              const cand = pieces.find((x) => x.id === candId);
+              const isTuckedFlapOfCur = cand && cand.hingeEdgeId === e.id;
+              if (cand && !isTuckedFlapOfCur && depthOf(cand) < depthOf(cur) && (!base || depthOf(cand) < depthOf(base))) {
+                base = cand;
+                baseId = candId;
+              }
+            }
+            if (!base) break;
+            let pIdx = -1;
+            let minD = 0.005;
+            for (let k = 0; k < base.vertices.length; k++) {
+              const d = base.vertices[k].distanceTo(vPos);
+              if (d < minD) {
+                minD = d;
+                pIdx = k;
+              }
+            }
+            if (pIdx === -1) break;
+            visitedHit.add(baseId);
+            cur = base;
+            best = { piece: cur, cornerIndex: pIdx, worldPt: cur.vertices[pIdx].clone() };
+          }
+        }
+        return best;
+      }
+
+      // Apply snap to target point B on piecePlane
+      function applySnap(targetPt, cornerPt, piece) {
+        if (!snapEnabled) return { pt: targetPt, snapped: false };
+        const snapRadius = 0.012;
+        let bestPt = targetPt.clone();
+        let bestDist = snapRadius;
+        let snapped = false;
+
+        // 1. Snap to any existing vertex of any piece
+        for (const p of pieces) {
+          for (const v of p.vertices) {
+            if (v.distanceTo(cornerPt) < 0.005) continue;
+            const d = v.distanceTo(targetPt);
+            if (d < bestDist) {
+              bestDist = d;
+              bestPt = v.clone();
+              // Project onto piece plane
+              const n = piece.normal;
+              const diff = new THREE.Vector3().subVectors(bestPt, cornerPt).dot(n);
+              bestPt.addScaledVector(n, -diff);
+              snapped = true;
+            }
+          }
+        }
+
+        // 2. Snap to centerline x = 0 (mirroring corner across x = 0)
+        if (!snapped) {
+          const mirroredX = new THREE.Vector3(-cornerPt.x, targetPt.y, cornerPt.z);
+          if (Math.abs(cornerPt.x) > 0.01 && targetPt.distanceTo(mirroredX) < snapRadius) {
+            bestPt = mirroredX;
+            snapped = true;
+          } else if (Math.abs(targetPt.x) < snapRadius * 0.8) {
+            bestPt.x = 0;
+            snapped = true;
+          }
+        }
+
+        // 3. Snap to z = 0
+        if (!snapped && Math.abs(targetPt.z) < snapRadius * 0.8) {
+          bestPt.z = 0;
+          snapped = true;
+        }
+
+        // 4. Snap drag direction parallel/perpendicular to existing creases, or H/V/45-deg
+        if (!snapped) {
+          const dx = bestPt.x - cornerPt.x;
+          const dz = bestPt.z - cornerPt.z;
+          const len = Math.hypot(dx, dz);
+          if (len > 0.015) {
+            const angTol = 0.12; // ~7 degrees
+            // Check existing creases first for exact orthogonal/parallel alignment
+            for (const e of foldEdges) {
+              const ex = e.b.x - e.a.x, ez = e.b.z - e.a.z;
+              const el = Math.hypot(ex, ez);
+              if (el < 0.01) continue;
+              const ux = ex / el, uz = ez / el;
+              const dotPar = (dx * ux + dz * uz) / len;
+              const dotPerp = (dx * (-uz) + dz * ux) / len;
+              if (Math.abs(Math.abs(dotPar) - 1) < 0.008) {
+                bestPt.x = cornerPt.x + ux * Math.sign(dotPar) * len;
+                bestPt.z = cornerPt.z + uz * Math.sign(dotPar) * len;
+                snapped = true;
+                break;
+              } else if (Math.abs(Math.abs(dotPerp) - 1) < 0.008) {
+                bestPt.x = cornerPt.x + (-uz) * Math.sign(dotPerp) * len;
+                bestPt.z = cornerPt.z + ux * Math.sign(dotPerp) * len;
+                snapped = true;
+                break;
+              }
+            }
+            if (!snapped) {
+              if (Math.abs(dx) < len * angTol) {
+                bestPt.x = cornerPt.x;
+                snapped = true;
+              } else if (Math.abs(dz) < len * angTol) {
+                bestPt.z = cornerPt.z;
+                snapped = true;
+              } else if (Math.abs(Math.abs(dx) - Math.abs(dz)) < len * angTol) {
+                const s = (Math.abs(dx) + Math.abs(dz)) * 0.5;
+                bestPt.x = cornerPt.x + Math.sign(dx) * s;
+                bestPt.z = cornerPt.z + Math.sign(dz) * s;
+                snapped = true;
+              }
+            }
+          }
+        }
+
+        return { pt: bestPt, snapped };
+      }
+
+      // Compute fold or unfold result for a drag from cornerPt to targetPt
+      function computeDragFold(piece, cornerPt, rawTargetPt, viewNormal, forcedAction = 'fold') {
+        const activeNormal = viewNormal || piece.normal;
+        const { pt: targetPt, snapped } = applySnap(rawTargetPt, cornerPt, piece);
+        const dragVec = new THREE.Vector3().subVectors(targetPt, cornerPt);
+        const dragLen = dragVec.length();
+        if (dragLen < 0.006) return null;
+
+        // Prioritize folding! Check hinge limit points (hA, hB):
+        // - If neither limit point is crossed -> normal fold
+        // - If ONE limit point is crossed -> pivot crease around that limit point to keep folding
+        // - Only if BOTH limit points are crossed -> switch to unfold mode!
+        // Collect all faces flat-connected (foldAngle < 0.06) to `piece`
+
+
+        // Collect all faces flat-connected (foldAngle < 0.06) to `piece`
+        const flatGroup = new Set([piece.id]);
+        const fgQ = [piece.id];
+        while (fgQ.length > 0) {
+          const cid = fgQ.shift();
+          for (const e of foldEdges) {
+            if (e.foldAngle >= 0.06) continue;
+            const oid = e.faceA === cid ? e.faceB : (e.faceB === cid ? e.faceA : null);
+            if (oid && !flatGroup.has(oid)) {
+              const other = pieces.find((x) => x.id === oid);
+              if (other && Math.abs(other.normal.dot(activeNormal)) >= 0.85) {
+                flatGroup.add(oid);
+                fgQ.push(oid);
+              }
+            }
+          }
+        }
+
+        let effectiveTarget = targetPt.clone();
+        // Gather all active hinges attached to ANY face in `flatGroup` (bridging out of flatGroup)
+        const pieceHinges = [];
+        const seenHingeIds = new Set();
+        for (const fid of flatGroup) {
+          for (const he of getActiveHinges(fid)) {
+            if (seenHingeIds.has(he.id)) continue;
+            if (flatGroup.has(he.faceA) && flatGroup.has(he.faceB)) continue;
+            seenHingeIds.add(he.id);
+            const fObj = pieces.find((x) => x.id === fid);
+            pieceHinges.push({ edge: he, root: fObj || piece });
+          }
+        }
+        if (pieceHinges.length === 0 && piece.hingeLine) {
+          pieceHinges.push({ edge: { id: piece.hingeEdgeId || null, a: piece.hingeLine.a, b: piece.hingeLine.b, foldAngle: piece.hingeAngle }, root: piece });
+        }
+        const midPt = new THREE.Vector3().addVectors(cornerPt, targetPt).multiplyScalar(0.5);
+        const bisDir = dragVec.clone().normalize();
+        const tolH = -0.0015;
+
+        // Dedicated Right-Click Unfold Mode: ONLY unfold, never fold
+        if (forcedAction === 'unfold') {
+          let bestUnfold = null;
+          let bestUnfoldAlign = 0.25;
+          for (const item of pieceHinges) {
+            const he = item.edge;
+            const otherId = he.faceA === item.root.id ? he.faceB : he.faceA;
+            const otherFace = pieces.find((x) => x.id === otherId);
+            const rootFacing = activeNormal.dot(item.root.normal) >= 0 ? 1 : -1;
+            // Invariant 1: Never unfold a base/parent sheet around its child flap's hinge (even if child is tucked underneath)
+            if (otherFace && otherFace.hingeEdgeId === he.id) continue;
+            if (otherFace && item.root.layerIndex * rootFacing < otherFace.layerIndex * rootFacing) continue;
+            // Invariant 2 (Universal No-Tear Check for Unfold):
+            // Never allow an unfold if any non-root foldEdge bridges `uIds` to a stationary face!
+            const uIds = collectUnfoldIds(item.root, he);
+            if (uIds.size >= pieces.length) continue;
+            const hA = he.a;
+            const hB = he.b;
+            const distLineU = (pt, a, b) => {
+              const ab = new THREE.Vector3().subVectors(b, a);
+              const len = ab.length();
+              if (len < 1e-10) return pt.distanceTo(a);
+              const ap = new THREE.Vector3().subVectors(pt, a);
+              return new THREE.Vector3().crossVectors(ap, ab).length() / len;
+            };
+            const isCollinearRoot = (a, b) =>
+              distLineU(a, hA, hB) < 0.0005 && distLineU(b, hA, hB) < 0.0005;
+            let wouldTear = false;
+            for (const fe of foldEdges) {
+              if (isCollinearRoot(fe.a, fe.b)) continue;
+              if (uIds.has(fe.faceA) !== uIds.has(fe.faceB)) {
+                wouldTear = true;
+                break;
+              }
+            }
+            if (wouldTear) continue;
+            const hDir = new THREE.Vector3().subVectors(hB, hA).normalize();
+            const hPerp = new THREE.Vector3().crossVectors(activeNormal, hDir).normalize();
+            const align = Math.abs(bisDir.dot(hPerp));
+            if (align <= bestUnfoldAlign) continue;
+            const cSide = new THREE.Vector3().subVectors(cornerPt, hA).dot(hPerp);
+            const tSide = new THREE.Vector3().subVectors(targetPt, hA).dot(hPerp);
+            // Must drag toward/across the hinge to open it
+            if (cSide * (tSide - cSide) >= -1e-6) continue;
+            bestUnfoldAlign = align;
+            const sign = cSide >= 0 ? 1 : -1;
+            const cosVal = Math.abs(cSide) > 1e-5
+              ? Math.max(-1, Math.min(1, -tSide / cSide))
+              : 1;
+            let uAngle = Math.acos(cosVal);
+            if (uAngle < 0.14) uAngle = 0;
+            bestUnfold = {
+              type: 'unfold',
+              angle: uAngle,
+              sign,
+              hingeEdge: he,
+              unfoldRoot: item.root,
+              snapped
+            };
+          }
+          return bestUnfold;
+        }
+
+        // Dedicated Left-Click Fold Mode: NEVER trigger unfold; pivot around single-end hinge limit if needed
+        if (piece.hingeLine) {
+          const hA = piece.hingeLine.a;
+          const hB = piece.hingeLine.b;
+          const dA = new THREE.Vector3().subVectors(hA, midPt).dot(bisDir);
+          const dB = new THREE.Vector3().subVectors(hB, midPt).dot(bisDir);
+          if ((dA < tolH) !== (dB < tolH)) {
+            const pivot = dA < tolH ? hA : hB;
+            const rad = cornerPt.distanceTo(pivot);
+            const toTarget = new THREE.Vector3().subVectors(targetPt, pivot);
+            if (toTarget.length() > 1e-5 && rad > 1e-5) {
+              effectiveTarget = pivot.clone().addScaledVector(toTarget.normalize(), rad);
+            }
+          }
+        }
+
+        // Standard Fold Mode: perpendicular bisector of cornerPt -> targetPt
+        // Try full drag, and if invalid (e.g. moves whole piece), binary-search back along dragVec
+
+
+        const tryFoldAt = (bPt) => {
+          const mid = new THREE.Vector3().addVectors(cornerPt, bPt).multiplyScalar(0.5);
+          const dir = new THREE.Vector3().subVectors(bPt, cornerPt).normalize();
+          const { pos, neg, intersections } = splitPolygonByPlane(piece.vertices, mid, dir);
+
+          // Sum stay & move areas across the entire flat-connected sheet (not just `piece` alone!)
+          let totalStayArea = 0;
+          let totalMoveArea = 0;
+          let fallbackInter = intersections;
+          for (const fid of flatGroup) {
+            const fp = pieces.find((x) => x.id === fid);
+            if (!fp) continue;
+            const sp = fid === piece.id ? { pos, neg, intersections } : splitPolygonByPlane(fp.vertices, mid, dir);
+            totalStayArea += computePolyArea(sp.pos);
+            totalMoveArea += computePolyArea(sp.neg);
+            if (fallbackInter.length < 2 && sp.intersections.length >= 2) {
+              fallbackInter = sp.intersections;
+            }
+          }
+          if (totalStayArea < MIN_POLY_AREA || totalMoveArea < MIN_POLY_AREA) return null;
+          if (fallbackInter.length < 2) return null;
+
+          // Simulate movingIds via Topology Kernel to ensure no edge to a stationary face is torn
+          // (Edges whose both faces move together in simMov fold cleanly without tearing)
+          const simMov = collectMovingFoldIds(piece, mid, dir, activeNormal);
+          for (const e of foldEdges) {
+            const aIn = simMov.has(e.faceA);
+            const bIn = simMov.has(e.faceB);
+            if (aIn === bIn) continue;
+            const eA = new THREE.Vector3().subVectors(e.a, mid).dot(dir);
+            const eB = new THREE.Vector3().subVectors(e.b, mid).dot(dir);
+            if (eA < -0.002 || eB < -0.002) return null;
+          }
+
+          // Sandwich Clamp Check via FOLD Graph: block if `piece` is physically sandwiched
+          // between a stationary lower face and a stationary upper flap whose active hinge crosses the fold
+          const pieceFacing = activeNormal.dot(piece.normal) >= 0 ? 1 : -1;
+          const pieceDepth = piece.layerIndex * pieceFacing;
+          for (const e of foldEdges) {
+            if (e.foldAngle < 0.06) continue;
+            if (simMov.has(e.faceA) || simMov.has(e.faceB)) continue;
+            const fA = pieces.find((x) => x.id === e.faceA);
+            const fB = pieces.find((x) => x.id === e.faceB);
+            if (!fA || !fB) continue;
+            const dA = fA.layerIndex * pieceFacing;
+            const dB = fB.layerIndex * pieceFacing;
+            const lowerDepth = Math.min(dA, dB);
+            const upperFace = dA > dB ? fA : fB;
+            const upperDepth = Math.max(dA, dB);
+            if (lowerDepth < pieceDepth && pieceDepth < upperDepth) {
+              const eA = new THREE.Vector3().subVectors(e.a, mid).dot(dir);
+              const eB = new THREE.Vector3().subVectors(e.b, mid).dot(dir);
+              if ((eA < -0.0015 || eB < -0.0015) && polysOverlapXZ(neg, upperFace.vertices)) {
+                return null;
+              }
+            }
+          }
+
+
+
+
+
+          const lineDir = new THREE.Vector3().subVectors(fallbackInter[1], fallbackInter[0]).normalize();
+          const foldedVerts = neg.map((v) => reflectPointAcrossLine(v, mid, lineDir, activeNormal));
+          return {
+            type: 'fold',
+            stayVerts: pos,
+            moveVerts: foldedVerts,
+            creaseA: fallbackInter[0],
+            creaseB: fallbackInter[1],
+            mid,
+            lineDir,
+            targetPt: bPt,
+            snapped
+          };
+        };
+
+        const effVec = new THREE.Vector3().subVectors(effectiveTarget, cornerPt);
+        let res = tryFoldAt(effectiveTarget);
+        if (!res && effVec.length() > 0.006) {
+          // Binary search along effVec to stop smoothly right at the limit
+          let lo = 0.05;
+          let hi = 1.0;
+          let bestRes = null;
+          for (let iter = 0; iter < 8; iter++) {
+            const midF = (lo + hi) * 0.5;
+            const testPt = cornerPt.clone().addScaledVector(effVec, midF);
+            const testRes = tryFoldAt(testPt);
+            if (testRes) {
+              bestRes = testRes;
+              lo = midF;
+            } else {
+              hi = midF;
+            }
+          }
+          res = bestRes;
+        }
+        return res;
+      }
+
+      function renderPreview(result) {
+        clearGroup(previewGroup);
+        const pill = document.getElementById('fold-pill');
+        if (!result) {
+          pill.classList.remove('visible');
+          return;
+        }
+
+        pill.classList.add('visible');
+        if (result.type === 'unfold') {
+          document.getElementById('fold-pill-mode').textContent = '翻开';
+          const deg = Math.round((result.angle / Math.PI) * 180);
+          document.getElementById('fold-pill-text').textContent = `${deg}°`;
+
+          const p = result.unfoldRoot || dragState.basePiece;
+          const he = result.hingeEdge || p.hingeLine;
+          const hA = he.a;
+          const hB = he.b;
+          const curHingeAngle = result.hingeEdge ? result.hingeEdge.foldAngle : p.hingeAngle;
+          const axis = new THREE.Vector3().subVectors(hB, hA).normalize();
+          const deltaAngle = result.sign * (curHingeAngle - result.angle);
+
+          const unfoldIds = collectUnfoldIds(p, result.hingeEdge);
+          const mat = new THREE.MeshStandardMaterial({
+            color: COLORS.previewFill,
+            transparent: true,
+            opacity: 0.36,
+            side: THREE.DoubleSide
+          });
+          for (const up of pieces) {
+            if (!unfoldIds.has(up.id)) continue;
+            const rotVerts = up.vertices.map((v) => rotatePointAroundAxis(v, hA, axis, deltaAngle));
+            const geo = buildPolygonGeometry(rotVerts, up.normal);
+            previewGroup.add(new THREE.Mesh(geo, mat));
+          }
+          return;
+        }
+
+        document.getElementById('fold-pill-mode').textContent = '折叠';
+        document.getElementById('fold-pill-text').textContent = result.snapped ? '已吸附' : '180°';
+
+        // Multi-face FOLD preview across all connected moving faces
+        const viewN = dragState.viewNormal;
+        const orig = dragState.basePiece;
+        const facingSign = viewN.dot(orig.normal) >= 0 ? 1 : -1;
+        const splitDir = new THREE.Vector3().subVectors(result.targetPt, dragState.cornerPos).normalize();
+        const lift = viewN.clone().multiplyScalar(0.003);
+
+        const prevMov = collectMovingFoldIds(orig, result.mid, splitDir, viewN);
+
+        const crMat = new THREE.LineDashedMaterial({
+          color: COLORS.previewFill,
+          dashSize: 0.008,
+          gapSize: 0.005
+        });
+        const flapMat = new THREE.MeshStandardMaterial({
+          color: COLORS.previewFill,
+          transparent: true,
+          opacity: 0.44,
+          side: THREE.DoubleSide
+        });
+
+        for (const p of pieces) {
+          if (!prevMov.has(p.id) || Math.abs(p.normal.dot(viewN)) < 0.85) continue;
+          const sp = splitPolygonByPlane(p.vertices, result.mid, splitDir);
+          if (computePolyArea(sp.neg) < (p.id === orig.id ? MIN_POLY_AREA : 1e-7)) continue;
+          const movedVerts = sp.neg.map((v) =>
+            reflectPointAcrossLine(v, result.mid, result.lineDir, viewN).add(lift)
+          );
+          const flapGeo = buildPolygonGeometry(movedVerts, viewN);
+          previewGroup.add(new THREE.Mesh(flapGeo, flapMat));
+
+          if (sp.intersections.length >= 2) {
+            const crGeo = new THREE.BufferGeometry().setFromPoints([
+              sp.intersections[0].clone().add(lift),
+              sp.intersections[1].clone().add(lift)
+            ]);
+            const crLine = new THREE.Line(crGeo, crMat);
+            crLine.computeLineDistances();
+            previewGroup.add(crLine);
+          }
+        }
+      }
+
+      function commitDragResult(result) {
+        if (!result) return;
+        const idx = pieces.findIndex((p) => p.id === dragState.pieceId);
+        if (idx === -1) return;
+
+        saveHistory();
+        const orig = pieces[idx];
+
+        if (result.type === 'unfold') {
+          const uRoot = (result.unfoldRoot && pieces.find((x) => x.id === result.unfoldRoot.id)) || orig;
+          const he = result.hingeEdge || uRoot.hingeLine;
+          const hA = he.a.clone();
+          const hB = he.b.clone();
+          const curHingeAngle = result.hingeEdge ? result.hingeEdge.foldAngle : uRoot.hingeAngle;
+          const axis = new THREE.Vector3().subVectors(hB, hA).normalize();
+          const deltaAngle = result.sign * (curHingeAngle - result.angle);
+          const q = new THREE.Quaternion().setFromAxisAngle(axis, deltaAngle);
+
+          const unfoldIds = collectUnfoldIds(uRoot, result.hingeEdge);
+          const distLineU = (pt, a, b) => {
+            const ab = new THREE.Vector3().subVectors(b, a);
+            const len = ab.length();
+            if (len < 1e-10) return pt.distanceTo(a);
+            const ap = new THREE.Vector3().subVectors(pt, a);
+            return new THREE.Vector3().crossVectors(ap, ab).length() / len;
+          };
+          const isOnRootHinge = (a, b) =>
+            distLineU(a, hA, hB) < 0.0005 && distLineU(b, hA, hB) < 0.0005;
+
+          for (const up of pieces) {
+            if (!unfoldIds.has(up.id)) continue;
+            up.vertices = up.vertices.map((v) => rotatePointAroundAxis(v, hA, axis, deltaAngle));
+            up.creases = up.creases.map((c) => ({
+              a: rotatePointAroundAxis(c.a, hA, axis, deltaAngle),
+              b: rotatePointAroundAxis(c.b, hA, axis, deltaAngle)
+            }));
+            if (up.id !== uRoot.id && up.hingeLine) {
+              up.hingeLine = {
+                a: rotatePointAroundAxis(up.hingeLine.a, hA, axis, deltaAngle),
+                b: rotatePointAroundAxis(up.hingeLine.b, hA, axis, deltaAngle)
+              };
+            }
+            up.normal.applyQuaternion(q).normalize();
+          }
+          uRoot.hingeAngle = result.angle;
+
+          for (const e of foldEdges) {
+            if (isOnRootHinge(e.a, e.b)) {
+              if (unfoldIds.has(e.faceA) || unfoldIds.has(e.faceB)) {
+                e.foldAngle = result.angle;
+              }
+            } else if (unfoldIds.has(e.faceA) || unfoldIds.has(e.faceB)) {
+              e.a = rotatePointAroundAxis(e.a, hA, axis, deltaAngle);
+              e.b = rotatePointAroundAxis(e.b, hA, axis, deltaAngle);
+            }
+          }
+
+          // Zero-stitching 0-deg flat unfold: reverse relative layer order & normalize +Y normal
+          if (result.angle < 0.06) {
+            const unfoldedList = pieces.filter((p) => unfoldIds.has(p.id));
+            const unfoldedIndices = unfoldedList.map((p) => p.layerIndex).sort((a, b) => a - b);
+            unfoldedList.sort((a, b) => b.layerIndex - a.layerIndex);
+            unfoldedList.forEach((p, i) => {
+              p.layerIndex = unfoldedIndices[i];
+              if (p.normal.y < 0) {
+                p.normal.negate();
+                p.isFlipped = !p.isFlipped;
+              }
+            });
+          }
+          playPaperRustle(0.45);
+        } else if (result.type === 'fold') {
+          const viewN = dragState.viewNormal;
+          const facingSign = viewN.dot(orig.normal) >= 0 ? 1 : -1;
+          const splitDir = new THREE.Vector3().subVectors(result.targetPt, dragState.cornerPos).normalize();
+
+          const movingIds = collectMovingFoldIds(orig, result.mid, splitDir, viewN);
+
+          const stayPieces = [];
+          const movingItems = []; // { piece, oldDepth }
+          const movedParentMap = new Map(); // oldParentId -> newMovedPieceId
+
+          for (const p of pieces) {
+            if (!movingIds.has(p.id) || Math.abs(p.normal.dot(viewN)) < 0.85) {
+              stayPieces.push(p);
+              continue;
+            }
+
+            const { pos, neg, intersections } = splitPolygonByPlane(p.vertices, result.mid, splitDir);
+            const posArea = computePolyArea(pos);
+            const negArea = computePolyArea(neg);
+            const oldDepth = p.layerIndex * facingSign;
+            const areaEps = p.id === orig.id ? MIN_POLY_AREA : 1e-7;
+
+            if (negArea < areaEps) {
+              // Completely on stationary side
+              stayPieces.push(p);
+            } else if (posArea < areaEps) {
+              // Completely on moving side -> fold whole piece across crease!
+              const movedVerts = p.vertices.map((v) =>
+                reflectPointAcrossLine(v, result.mid, result.lineDir, viewN)
+              );
+              const movedCreases = p.creases.map((cr) => ({
+                a: reflectPointAcrossLine(cr.a, result.mid, result.lineDir, viewN),
+                b: reflectPointAcrossLine(cr.b, result.mid, result.lineDir, viewN)
+              }));
+              const movedHinge = p.hingeLine
+                ? {
+                    a: reflectPointAcrossLine(p.hingeLine.a, result.mid, result.lineDir, viewN),
+                    b: reflectPointAcrossLine(p.hingeLine.b, result.mid, result.lineDir, viewN)
+                  }
+                : null;
+              movingItems.push({
+                piece: {
+                  ...p,
+                  vertices: movedVerts,
+                  isFlipped: !p.isFlipped,
+                  hingeLine: movedHinge,
+                  creases: movedCreases
+                },
+                oldDepth
+              });
+            } else {
+              // Piece crosses the crease -> split into stay & moving halves
+              const cA = intersections.length >= 2 ? intersections[0].clone() : result.creaseA.clone();
+              const cB = intersections.length >= 2 ? intersections[1].clone() : result.creaseB.clone();
+              const stayCreases = [];
+              const moveCreases = [];
+              for (const cr of p.creases) {
+                const dA = new THREE.Vector3().subVectors(cr.a, result.mid).dot(splitDir);
+                const dB = new THREE.Vector3().subVectors(cr.b, result.mid).dot(splitDir);
+                const epsC = 1e-5;
+                if (dA >= -epsC && dB >= -epsC) {
+                  stayCreases.push(cr);
+                } else if (dA <= epsC && dB <= epsC) {
+                  moveCreases.push({
+                    a: reflectPointAcrossLine(cr.a, result.mid, result.lineDir, viewN),
+                    b: reflectPointAcrossLine(cr.b, result.mid, result.lineDir, viewN)
+                  });
+                } else {
+                  const t = dA / (dA - dB);
+                  const inter = cr.a.clone().lerp(cr.b, t);
+                  if (dA > 0) {
+                    stayCreases.push({ a: cr.a.clone(), b: inter.clone() });
+                    moveCreases.push({
+                      a: reflectPointAcrossLine(inter, result.mid, result.lineDir, viewN),
+                      b: reflectPointAcrossLine(cr.b, result.mid, result.lineDir, viewN)
+                    });
+                  } else {
+                    stayCreases.push({ a: inter.clone(), b: cr.b.clone() });
+                    moveCreases.push({
+                      a: reflectPointAcrossLine(cr.a, result.mid, result.lineDir, viewN),
+                      b: reflectPointAcrossLine(inter, result.mid, result.lineDir, viewN)
+                    });
+                  }
+                }
+              }
+              stayCreases.push({ a: cA.clone(), b: cB.clone() });
+              moveCreases.push({ a: cA.clone(), b: cB.clone() });
+
+              p.vertices = pos;
+              p.creases = stayCreases;
+              stayPieces.push(p);
+
+              const movedVerts = neg.map((v) =>
+                reflectPointAcrossLine(v, result.mid, result.lineDir, viewN)
+              );
+              const splitNewId = nextPieceId++;
+              movedParentMap.set(p.id, splitNewId);
+              const newEdgeId = nextEdgeId++;
+              foldEdges.push({
+                id: newEdgeId,
+                a: cA.clone(),
+                b: cB.clone(),
+                foldAngle: Math.PI,
+                faceA: p.id,
+                faceB: splitNewId
+              });
+              movingItems.push({
+                piece: {
+                  id: splitNewId,
+                  vertices: movedVerts,
+                  normal: p.normal.clone(),
+                  isFlipped: !p.isFlipped,
+                  layerIndex: p.layerIndex,
+                  hingeLine: { a: cA.clone(), b: cB.clone() },
+                  hingeEdgeId: newEdgeId,
+                  hingeAngle: Math.PI,
+                  creases: moveCreases
+                },
+                oldDepth,
+                wasSplit: true
+              });
+            }
+          }
+
+          // Split/reflect existing foldEdges that were on the moving side or crossed the crease
+          const newFoldEdges = [];
+          for (const e of foldEdges) {
+            const aMov = movingIds.has(e.faceA);
+            const bMov = movingIds.has(e.faceB);
+            const aSplit = movedParentMap.has(e.faceA);
+            const bSplit = movedParentMap.has(e.faceB);
+            if (!aMov && !bMov) {
+              newFoldEdges.push(e);
+              continue;
+            }
+            const dA = new THREE.Vector3().subVectors(e.a, result.mid).dot(splitDir);
+            const dB = new THREE.Vector3().subVectors(e.b, result.mid).dot(splitDir);
+            if (aMov !== bMov && !aSplit && !bSplit && Math.abs(dA) < 0.0008 && Math.abs(dB) < 0.0008) {
+              // Folding directly along an existing 0-deg crease: activate it to 180 deg and assign hinge!
+              e.foldAngle = Math.PI;
+              const movItem = movingItems.find((it) => it.piece.id === (aMov ? e.faceA : e.faceB));
+              if (movItem) {
+                const statId = aMov ? e.faceB : e.faceA;
+                movItem.piece.hingeEdgeId = e.id;
+                movItem.piece.hingeLine = { a: e.a.clone(), b: e.b.clone() };
+                movItem.piece.hingeAngle = Math.PI;
+              }
+              newFoldEdges.push(e);
+            } else if (dA >= -1e-5 && dB >= -1e-5) {
+              newFoldEdges.push(e);
+            } else if (dA <= 1e-5 && dB <= 1e-5) {
+              e.a = reflectPointAcrossLine(e.a, result.mid, result.lineDir, viewN);
+              e.b = reflectPointAcrossLine(e.b, result.mid, result.lineDir, viewN);
+              if (aSplit) e.faceA = movedParentMap.get(e.faceA);
+              if (bSplit) e.faceB = movedParentMap.get(e.faceB);
+              newFoldEdges.push(e);
+            } else {
+              const t = dA / (dA - dB);
+              const inter = e.a.clone().lerp(e.b, t);
+              const stayEnd = dA > 0 ? e.a.clone() : e.b.clone();
+              const moveEnd = dA > 0 ? e.b.clone() : e.a.clone();
+              newFoldEdges.push({
+                id: e.id,
+                a: stayEnd,
+                b: inter.clone(),
+                foldAngle: e.foldAngle,
+                faceA: e.faceA,
+                faceB: e.faceB
+              });
+              newFoldEdges.push({
+                id: nextEdgeId++,
+                a: reflectPointAcrossLine(inter, result.mid, result.lineDir, viewN),
+                b: reflectPointAcrossLine(moveEnd, result.mid, result.lineDir, viewN),
+                foldAngle: e.foldAngle,
+                faceA: aSplit ? movedParentMap.get(e.faceA) : e.faceA,
+                faceB: bSplit ? movedParentMap.get(e.faceB) : e.faceB
+              });
+            }
+          }
+          foldEdges = newFoldEdges;
+
+          // Re-stack moving pieces in reversed depth order on the viewer-facing side
+          const maxStayDepth = stayPieces.reduce(
+            (m, p) => Math.max(m, p.layerIndex * facingSign),
+            0
+          );
+          const maxMoveDepth = movingItems.reduce(
+            (m, item) => Math.max(m, item.oldDepth),
+            0
+          );
+          for (const item of movingItems) {
+            const newDepth = maxStayDepth + 1 + (maxMoveDepth - item.oldDepth);
+            item.piece.layerIndex = newDepth * facingSign;
+            stayPieces.push(item.piece);
+          }
+
+          pieces = stayPieces;
+          playPaperRustle(0.65);
+        }
+
+        normalizeLayerOrder();
+        rebuildPaperMeshes();
+        updateMetricsUI();
+        updateToolbarButtons();
+        saveToLocalStorage();
+      }
+
+      // =========================================================
+      // 10. Pointer & Touch Events
+      // =========================================================
+      const dom = renderer.domElement;
+
+      dom.addEventListener('pointerdown', (e) => {
+        if (gameMode !== 'origami' || playbackState.active) return;
+        ensureAudio();
+        touchState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (touchState.pointers.size === 2) {
+          // Two-finger pinch zoom
+          dragState.active = false;
+          renderPreview(null);
+          const pts = Array.from(touchState.pointers.values());
+          touchState.pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          return;
+        }
+
+        const isTouch = e.pointerType === 'touch';
+        const hit = hitTestCorner(e.clientX, e.clientY, isTouch);
+        dragState.active = true;
+        dragState.startScreen.set(e.clientX, e.clientY);
+        dragState.lastScreen.set(e.clientX, e.clientY);
+
+        if (hit) {
+          dragState.mode = e.button === 2 ? 'unfold' : 'fold';
+          dragState.pieceId = hit.piece.id;
+          dragState.cornerIndex = hit.cornerIndex;
+          dragState.cornerPos = hit.piece.vertices[hit.cornerIndex].clone();
+          dragState.pieceNormal = hit.piece.normal.clone();
+          const toCamVec = camera.position.clone().sub(hit.worldPt);
+          const facing = toCamVec.dot(hit.piece.normal) >= 0 ? 1 : -1;
+          dragState.viewNormal = hit.piece.normal.clone().multiplyScalar(facing);
+          dragState.piecePlane = new THREE.Plane().setFromNormalAndCoplanarPoint(
+            hit.piece.normal,
+            hit.piece.vertices[0]
+          );
+          dragState.basePiece = clonePieces([hit.piece])[0];
+          dragState.currentFoldResult = null;
+          dragState.lastSnapped = false;
+          dom.style.cursor = 'grabbing';
+        } else {
+          dragState.mode = 'orbit';
+          dom.style.cursor = 'move';
+        }
+      });
+
+      dom.addEventListener('pointermove', (e) => {
+        if (gameMode !== 'origami') return;
+
+        if (touchState.pointers.has(e.pointerId)) {
+          touchState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+
+        // Pinch zoom
+        if (touchState.pointers.size === 2) {
+          const pts = Array.from(touchState.pointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (touchState.pinchDist > 0) {
+            const delta = (touchState.pinchDist - dist) * 0.0025;
+            orbit.radius = Math.max(0.22, Math.min(1.2, orbit.radius + delta));
+            updateOrigamiCamera();
+          }
+          touchState.pinchDist = dist;
+          return;
+        }
+
+        if (!dragState.active) {
+          // Hover cursor feedback
+          const hit = hitTestCorner(e.clientX, e.clientY, e.pointerType === 'touch');
+          dom.style.cursor = hit ? 'grab' : 'default';
+          return;
+        }
+
+        if (dragState.mode === 'orbit') {
+          const v1 = projectToTrackball(dragState.lastScreen.x, dragState.lastScreen.y);
+          const v2 = projectToTrackball(e.clientX, e.clientY);
+          dragState.lastScreen.set(e.clientX, e.clientY);
+
+          const axisCam = new THREE.Vector3().crossVectors(v2, v1);
+          const axisLen = axisCam.length();
+          if (axisLen > 1e-6) {
+            axisCam.divideScalar(axisLen);
+            const dot = Math.max(-1, Math.min(1, v1.dot(v2)));
+            const angle = Math.acos(dot) * 0.72;
+
+            const camRight = new THREE.Vector3().crossVectors(orbit.camUp, orbit.camDir).normalize();
+            const axisWorld = new THREE.Vector3()
+              .addScaledVector(camRight, axisCam.x)
+              .addScaledVector(orbit.camUp, axisCam.y)
+              .addScaledVector(orbit.camDir, axisCam.z)
+              .normalize();
+
+            const q = new THREE.Quaternion().setFromAxisAngle(axisWorld, angle);
+            orbit.camDir.applyQuaternion(q).normalize();
+            orbit.camUp.applyQuaternion(q).normalize();
+            // Re-orthogonalize to prevent drift
+            const right = new THREE.Vector3().crossVectors(orbit.camUp, orbit.camDir).normalize();
+            orbit.camUp.crossVectors(orbit.camDir, right).normalize();
+            updateOrigamiCamera();
+          }
+        } else if (dragState.mode === 'fold' || dragState.mode === 'unfold') {
+          const ndc = getPointerNDC(e.clientX, e.clientY);
+          raycaster.setFromCamera(ndc, camera);
+          const hitPt = new THREE.Vector3();
+          if (raycaster.ray.intersectPlane(dragState.piecePlane, hitPt)) {
+            dragState.lastHitPt = hitPt.clone();
+            const res = computeDragFold(dragState.basePiece, dragState.cornerPos, hitPt, dragState.viewNormal, dragState.mode);
+            dragState.currentFoldResult = res;
+            if (res && res.snapped && !dragState.lastSnapped) {
+              playSnapTick();
+            }
+            dragState.lastSnapped = !!(res && res.snapped);
+            renderPreview(res);
+          }
+        }
+      });
+
+      function endPointer(e) {
+        touchState.pointers.delete(e.pointerId);
+        if (!dragState.active) return;
+
+        if ((dragState.mode === 'fold' || dragState.mode === 'unfold') && dragState.currentFoldResult) {
+          if (recordState.active && dragState.lastHitPt) {
+            recordOpStep(dragState.mode, dragState.pieceId, dragState.cornerPos, dragState.lastHitPt, dragState.viewNormal);
+          }
+          commitDragResult(dragState.currentFoldResult);
+        }
+
+        dragState.active = false;
+        dragState.mode = 'none';
+        dragState.currentFoldResult = null;
+        renderPreview(null);
+        dom.style.cursor = 'default';
+      }
+
+      dom.addEventListener('contextmenu', (e) => e.preventDefault());
+      dom.addEventListener('pointerup', endPointer);
+      dom.addEventListener('pointercancel', endPointer);
+
+      dom.addEventListener(
+        'wheel',
+        (e) => {
+          if (gameMode !== 'origami') return;
+          e.preventDefault();
+          orbit.radius = Math.max(0.22, Math.min(1.2, orbit.radius + e.deltaY * 0.0005));
+          updateOrigamiCamera();
+        },
+        { passive: false }
+      );
+
+      // =========================================================
+      // 11. Test Flight Physics & Chase Camera
+      // =========================================================
+      const flight = {
+        pos: new THREE.Vector3(),
+        vel: new THREE.Vector3(),
+        pitch: 0,
+        roll: 0,
+        yaw: 0,
+        camLook: new THREE.Vector3(),
+        aero: null,
+        maxDist: 0
+      };
+
+      function startFlightMode() {
+        if (gameMode !== 'origami') return;
+        const aero = computeAerodynamics();
+        if (aero.layers < 2) {
+          showToast('先折几下再试飞吧！');
+          return;
+        }
+
+        gameMode = 'flying';
+        flight.aero = aero;
+        flight.pos.set(0, 1.6, 0);
+
+        // Initial launch speed scales with compactness & weight balance
+        const launchSpeed = 7.5 + aero.weightScore * 3.8 + Math.min(aero.layers, 8) * 0.35;
+        flight.vel.set(0, 0.45, -launchSpeed);
+        flight.pitch = 0.06;
+        flight.roll = 0;
+        flight.yaw = 0;
+        flight.maxDist = 0;
+        flight.camLook.copy(flight.pos);
+
+        // Switch background to bright warm sky & show runway
+        document.body.style.background = 'linear-gradient(180deg, #cfe5f5 0%, #f5e6d3 72%, #d9c29e 100%)';
+        flightEnvGroup.visible = true;
+        document.getElementById('hud-origami').style.display = 'none';
+        document.getElementById('flight-hud').classList.add('visible');
+        playWhoosh();
+      }
+
+      function stepFlightPhysics(dt) {
+        const aero = flight.aero;
+        const speed = flight.vel.length();
+
+        // Aerodynamic lift & drag based on folded metrics
+        const liftCoeff = 0.42 + aero.weightScore * 0.38 + (aero.wingArea / (A4_W * A4_H)) * 0.35;
+        const dragCoeff = 0.018 + (1 - aero.weightScore) * 0.025 + aero.thickScore * 0.012;
+
+        // Gravity
+        flight.vel.y -= 9.81 * dt;
+
+        // Lift counteracts gravity proportional to forward speed
+        const liftAccel = Math.min(11.5, speed * speed * liftCoeff * 0.11);
+        flight.vel.y += liftAccel * dt;
+
+        // Drag slows plane
+        const dragAccel = speed * speed * dragCoeff;
+        if (speed > 0.01) {
+          flight.vel.addScaledVector(flight.vel.clone().normalize(), -dragAccel * dt);
+        }
+
+        // Asymmetry causes lateral drift & roll
+        const asym = aero.lateralBias;
+        flight.vel.x += asym * speed * 1.4 * dt;
+        flight.roll = THREE.MathUtils.lerp(flight.roll, -asym * 1.1, dt * 3);
+
+        // Integrate position
+        flight.pos.addScaledVector(flight.vel, dt);
+        flight.maxDist = Math.max(flight.maxDist, -flight.pos.z);
+
+        // Orientation from velocity
+        const horizSpd = Math.hypot(flight.vel.x, flight.vel.z);
+        flight.pitch = Math.atan2(flight.vel.y, Math.max(0.1, horizSpd));
+        flight.yaw = Math.atan2(-flight.vel.x, -flight.vel.z);
+
+        paperGroup.position.copy(flight.pos);
+        paperGroup.rotation.set(flight.pitch, flight.yaw, flight.roll, 'YXZ');
+
+        // Chase Camera (美术设计简版: 机后 0.7m, 上方 0.75m, 侧偏 0.2m, 注视点平滑)
+        const desiredCam = new THREE.Vector3(
+          flight.pos.x + 0.2,
+          flight.pos.y + 0.75,
+          flight.pos.z + 0.7
+        );
+        camera.position.lerp(desiredCam, Math.min(1, dt * 8));
+        flight.camLook.lerp(flight.pos, Math.min(1, dt * 10));
+        camera.lookAt(flight.camLook);
+
+        // Update Flight HUD
+        document.getElementById('fly-dist').textContent = `${flight.maxDist.toFixed(1)} m`;
+        document.getElementById('fly-alt').textContent = `${Math.max(0, flight.pos.y).toFixed(1)} m`;
+        document.getElementById('fly-spd').textContent = `${speed.toFixed(1)} m/s`;
+
+        // Ground collision -> Settlement
+        if (flight.pos.y <= 0.03) {
+          flight.pos.y = 0.03;
+          paperGroup.position.copy(flight.pos);
+          finishFlight();
+        }
+      }
+
+      function finishFlight() {
+        gameMode = 'settled';
+        playPaperRustle(0.5);
+
+        const dist = Number(flight.maxDist.toFixed(1));
+        const isNewBest = dist > bestDistance;
+        if (isNewBest) {
+          bestDistance = dist;
+          saveToLocalStorage();
+        }
+
+        // Compute rank against global leaderboard
+        const combined = [...mockLeaderboard.global, { name: '我', dist: bestDistance }];
+        combined.sort((a, b) => b.dist - a.dist);
+        const rank = combined.findIndex((r) => r.name === '我') + 1;
+
+        document.getElementById('settle-dist').textContent = `${dist.toFixed(1)} m`;
+        document.getElementById('settle-record-note').textContent = isNewBest
+          ? '刷新个人最佳纪录！'
+          : '本次有效飞行距离';
+        document.getElementById('settle-best').textContent = `${bestDistance.toFixed(1)} m`;
+        document.getElementById('settle-rank').textContent = `#${rank}`;
+        document.getElementById('modal-settlement').classList.add('open');
+        updateMetricsUI();
+      }
+
+      function exitFlightMode() {
+        gameMode = 'origami';
+        flightEnvGroup.visible = false;
+        paperGroup.position.set(0, 0, 0);
+        paperGroup.rotation.set(0, 0, 0);
+        document.body.style.background =
+          'radial-gradient(circle at 50% 45%, #462d1a 0%, #2d1b0e 65%, #1e1108 100%)';
+        document.getElementById('flight-hud').classList.remove('visible');
+        document.getElementById('hud-origami').style.display = 'flex';
+        document.getElementById('modal-settlement').classList.remove('open');
+        updateOrigamiCamera();
+      }
+
+      // =========================================================
+      // 12. Leaderboard & Local Persistence
+      // =========================================================
+      let currentLbTab = 'global';
+
+      function renderLeaderboard(tab) {
+        currentLbTab = tab;
+        const listEl = document.getElementById('lb-list');
+        listEl.innerHTML = '';
+        const rows = [...mockLeaderboard[tab], { name: '我（当前最佳）', dist: bestDistance, isMe: true }];
+        rows.sort((a, b) => b.dist - a.dist);
+
+        rows.forEach((row, i) => {
+          const div = document.createElement('div');
+          div.className = `lb-row${i < 3 ? ' top-3' : ''}${row.isMe ? ' me' : ''}`;
+          div.innerHTML = `<span class="lb-rank">#${i + 1}</span><span class="lb-name"></span><span class="lb-dist">${row.dist.toFixed(1)} m</span>`;
+          div.querySelector('.lb-name').textContent = row.name;
+          listEl.appendChild(div);
+        });
+      }
+
+      function saveToLocalStorage() {
+        try {
+          const payload = {
+            bestDistance,
+            pieces: pieces.map((p) => ({
+              id: p.id,
+              vertices: p.vertices.map((v) => [v.x, v.y, v.z]),
+              normal: [p.normal.x, p.normal.y, p.normal.z],
+              isFlipped: p.isFlipped,
+              layerIndex: p.layerIndex,
+                  hingeLine: p.hingeLine
+                ? {
+                    a: [p.hingeLine.a.x, p.hingeLine.a.y, p.hingeLine.a.z],
+                    b: [p.hingeLine.b.x, p.hingeLine.b.y, p.hingeLine.b.z]
+                  }
+                : null,
+              hingeAngle: p.hingeAngle,
+              creases: p.creases.map((c) => ({
+                a: [c.a.x, c.a.y, c.a.z],
+                b: [c.b.x, c.b.y, c.b.z]
+              }))
+            }))
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {}
+      }
+
+      function loadFromLocalStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const data = JSON.parse(raw);
+          if (typeof data.bestDistance === 'number') bestDistance = data.bestDistance;
+          if (Array.isArray(data.pieces) && data.pieces.length > 0) {
+            pieces = data.pieces.map((p) => ({
+              id: p.id,
+              vertices: p.vertices.map((a) => new THREE.Vector3(a[0], a[1], a[2])),
+              normal: new THREE.Vector3(p.normal[0], p.normal[1], p.normal[2]),
+              isFlipped: !!p.isFlipped,
+              layerIndex: p.layerIndex || 0,
+              hingeLine: p.hingeLine
+                ? {
+                    a: new THREE.Vector3(...p.hingeLine.a),
+                    b: new THREE.Vector3(...p.hingeLine.b)
+                  }
+                : null,
+              hingeAngle: typeof p.hingeAngle === 'number' ? p.hingeAngle : Math.PI,
+              creases: (p.creases || []).map((c) => ({
+                a: new THREE.Vector3(...c.a),
+                b: new THREE.Vector3(...c.b)
+              }))
+            }));
+            nextPieceId = pieces.reduce((m, p) => Math.max(m, p.id + 1), 1);
+            return true;
+          }
+        } catch (err) {}
+        return false;
+      }
+
+      // =========================================================
+      // 13. UI Bindings & Main Loop
+      // =========================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      document.getElementById('btn-undo').addEventListener('click', undo);
+      document.getElementById('btn-reset').addEventListener('click', resetPaper);
+
+      document.getElementById('btn-snap').addEventListener('click', (e) => {
+        snapEnabled = !snapEnabled;
+        e.currentTarget.textContent = snapEnabled ? '吸附 开' : '吸附 关';
+        e.currentTarget.classList.toggle('active-toggle', snapEnabled);
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', (e) => {
+        soundEnabled = !soundEnabled;
+        e.currentTarget.textContent = soundEnabled ? '🔊' : '🔇';
+      });
+
+      document.getElementById('btn-close-lb').addEventListener('click', () => {
+        document.getElementById('modal-leaderboard').classList.remove('open');
+      });
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderLeaderboard(btn.dataset.tab);
+        });
+      });
+
+      document.getElementById('btn-close-settle').addEventListener('click', exitFlightMode);
+      document.getElementById('btn-continue-fold').addEventListener('click', exitFlightMode);
+      document.getElementById('btn-new-paper').addEventListener('click', resetPaper);
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo();
+          else undo();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redo();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // =========================================================
+      // 14. Recording, Smooth Slow Playback & Share Link
+      // =========================================================
+      const recordState = {
+        active: false,
+        cam0: null,
+        snap0: true,
+        initState: null,
+        steps: [],
+        camEnd: null
+      };
+
+      const playbackState = {
+        active: false,
+        stepIdx: 0,
+        phase: 'cam', // 'cam' | 'drag' | 'pause' | 'endCam'
+        phaseStart: 0,
+        startCamDir: new THREE.Vector3(),
+        startCamUp: new THREE.Vector3(),
+        startRadius: 0.48,
+        activeTargetPiece: null
+      };
+
+      const r5 = (n) => Math.round(n * 100000) / 100000;
+      const snapCam = () => ({
+        dir: [r5(orbit.camDir.x), r5(orbit.camDir.y), r5(orbit.camDir.z)],
+        up: [r5(orbit.camUp.x), r5(orbit.camUp.y), r5(orbit.camUp.z)],
+        r: r5(orbit.radius)
+      });
+
+      function serializeStateSnapshot() {
+        return {
+          np: nextPieceId,
+          ne: nextEdgeId,
+          ps: pieces.map((p) => ({
+            id: p.id,
+            v: p.vertices.map((v) => [r5(v.x), r5(v.y), r5(v.z)]),
+            n: [r5(p.normal.x), r5(p.normal.y), r5(p.normal.z)],
+            f: p.isFlipped ? 1 : 0,
+            l: p.layerIndex,
+            hl: p.hingeLine ? [[r5(p.hingeLine.a.x), r5(p.hingeLine.a.y), r5(p.hingeLine.a.z)], [r5(p.hingeLine.b.x), r5(p.hingeLine.b.y), r5(p.hingeLine.b.z)]] : null,
+            he: p.hingeEdgeId || null,
+            ha: r5(p.hingeAngle || 0),
+            cr: p.creases.map((c) => [[r5(c.a.x), r5(c.a.y), r5(c.a.z)], [r5(c.b.x), r5(c.b.y), r5(c.b.z)]])
+          })),
+          es: foldEdges.map((e) => ({
+            id: e.id,
+            a: [r5(e.a.x), r5(e.a.y), r5(e.a.z)],
+            b: [r5(e.b.x), r5(e.b.y), r5(e.b.z)],
+            fa: r5(e.foldAngle),
+            fA: e.faceA,
+            fB: e.faceB
+          }))
+        };
+      }
+
+      function restoreStateSnapshot(st) {
+        if (!st) {
+          createInitialSheet();
+        } else {
+          nextPieceId = st.np;
+          nextEdgeId = st.ne;
+          pieces = st.ps.map((p) => ({
+            id: p.id,
+            vertices: p.v.map((a) => new THREE.Vector3(a[0], a[1], a[2])),
+            normal: new THREE.Vector3(p.n[0], p.n[1], p.n[2]),
+            isFlipped: !!p.f,
+            layerIndex: p.l,
+            layerRank: p.l + 1,
+            hingeLine: p.hl ? { a: new THREE.Vector3(...p.hl[0]), b: new THREE.Vector3(...p.hl[1]) } : null,
+            hingeEdgeId: p.he || null,
+            hingeAngle: p.ha,
+            creases: (p.cr || []).map((c) => ({ a: new THREE.Vector3(...c[0]), b: new THREE.Vector3(...c[1]) }))
+          }));
+          foldEdges = st.es.map((e) => ({
+            id: e.id,
+            a: new THREE.Vector3(...e.a),
+            b: new THREE.Vector3(...e.b),
+            foldAngle: e.fa,
+            faceA: e.fA,
+            faceB: e.fB
+          }));
+        }
+        historyStack = [];
+        redoStack = [];
+        rebuildPaperMeshes();
+        updateMetricsUI();
+        updateToolbarButtons();
+      }
+
+      function recordOpStep(act, pid, cornerPos, hitPt, viewNormal) {
+        recordState.steps.push({
+          t: 'op',
+          act,
+          pid,
+          c: [r5(cornerPos.x), r5(cornerPos.y), r5(cornerPos.z)],
+          p: [r5(hitPt.x), r5(hitPt.y), r5(hitPt.z)],
+          vn: [r5(viewNormal.x), r5(viewNormal.y), r5(viewNormal.z)],
+          s: snapEnabled ? 1 : 0,
+          cam: snapCam()
+        });
+        updateRecordUI();
+      }
+
+      function updateRecordUI() {
+        const btnRec = document.getElementById('btn-record');
+        const btnRep = document.getElementById('btn-replay');
+        if (btnRec) {
+          btnRec.textContent = recordState.active ? '■ 停止' : '● 录制';
+          btnRec.classList.toggle('active-toggle', recordState.active);
+        }
+        if (btnRep) {
+          btnRep.disabled = false;
+          btnRep.textContent = playbackState.active ? '■ 停止' : '▶ 回放';
+          btnRep.classList.toggle('active-toggle', playbackState.active);
+        }
+      }
+
+      function toggleRecord() {
+        if (playbackState.active) stopPlayback();
+        if (!recordState.active) {
+          recordState.active = true;
+          recordState.cam0 = snapCam();
+          recordState.snap0 = snapEnabled;
+          recordState.initState = (pieces.length === 1 && foldEdges.length === 0) ? null : serializeStateSnapshot();
+          recordState.steps = [];
+          recordState.camEnd = null;
+          showToast('开始录制折法与视角');
+        } else {
+          recordState.active = false;
+          recordState.camEnd = snapCam();
+          showToast(`录制结束，共 ${recordState.steps.length} 步`);
+        }
+        updateRecordUI();
+      }
+
+      function startPlayback() {
+        if (recordState.steps.length === 0) return;
+        if (recordState.active) toggleRecord();
+        if (gameMode !== 'origami') exitFlightMode();
+        restoreStateSnapshot(recordState.initState);
+        if (recordState.cam0) {
+          orbit.camDir.set(...recordState.cam0.dir).normalize();
+          orbit.camUp.set(...recordState.cam0.up).normalize();
+          orbit.radius = recordState.cam0.r;
+          updateOrigamiCamera();
+        }
+        snapEnabled = !!recordState.snap0;
+        const btnSnap = document.getElementById('btn-snap');
+        if (btnSnap) {
+          btnSnap.textContent = snapEnabled ? '吸附 开' : '吸附 关';
+          btnSnap.classList.toggle('active-toggle', snapEnabled);
+        }
+        playbackState.active = true;
+        playbackState.stepIdx = 0;
+        playbackState.phase = 'cam';
+        playbackState.phaseStart = performance.now();
+        playbackState.startCamDir.copy(orbit.camDir);
+        playbackState.startCamUp.copy(orbit.camUp);
+        playbackState.startRadius = orbit.radius;
+        updateRecordUI();
+        showToast('开始慢速回放...');
+      }
+
+      function stopPlayback() {
+        playbackState.active = false;
+        renderPreview(null);
+        updateRecordUI();
+      }
+
+      function easeInOut(t) {
+        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      }
+
+      function applyCamInterp(targetCam, t) {
+        const u = easeInOut(Math.max(0, Math.min(1, t)));
+        const tDir = new THREE.Vector3(...targetCam.dir).normalize();
+        const tUp = new THREE.Vector3(...targetCam.up).normalize();
+        orbit.camDir.copy(playbackState.startCamDir).lerp(tDir, u).normalize();
+        orbit.camUp.copy(playbackState.startCamUp).lerp(tUp, u).normalize();
+        const right = new THREE.Vector3().crossVectors(orbit.camUp, orbit.camDir).normalize();
+        orbit.camUp.crossVectors(orbit.camDir, right).normalize();
+        orbit.radius = playbackState.startRadius + (targetCam.r - playbackState.startRadius) * u;
+        updateOrigamiCamera();
+      }
+
+      function stepPlayback(now) {
+        if (!playbackState.active) return;
+        const steps = recordState.steps;
+        if (playbackState.stepIdx >= steps.length) {
+          if (recordState.camEnd && playbackState.phase !== 'endCam') {
+            playbackState.phase = 'endCam';
+            playbackState.phaseStart = now;
+            playbackState.startCamDir.copy(orbit.camDir);
+            playbackState.startCamUp.copy(orbit.camUp);
+            playbackState.startRadius = orbit.radius;
+            return;
+          }
+          if (playbackState.phase === 'endCam' && recordState.camEnd) {
+            const t = (now - playbackState.phaseStart) / 480;
+            applyCamInterp(recordState.camEnd, t);
+            if (t < 1) return;
+          }
+          stopPlayback();
+          showToast('回放完成');
+          return;
+        }
+
+        const st = steps[playbackState.stepIdx];
+        if (st.t === 'u' || st.t === 'r') {
+          if (now - playbackState.phaseStart < 320) return;
+          if (st.t === 'u') undo(true);
+          else redo(true);
+          playbackState.stepIdx++;
+          playbackState.phase = 'cam';
+          playbackState.phaseStart = now;
+          playbackState.startCamDir.copy(orbit.camDir);
+          playbackState.startCamUp.copy(orbit.camUp);
+          playbackState.startRadius = orbit.radius;
+          return;
+        }
+
+        if (playbackState.phase === 'cam') {
+          const t = (now - playbackState.phaseStart) / 480;
+          applyCamInterp(st.cam, t);
+          if (t >= 1) {
+            snapEnabled = !!st.s;
+            const btnSnap = document.getElementById('btn-snap');
+            if (btnSnap) {
+              btnSnap.textContent = snapEnabled ? '吸附 开' : '吸附 关';
+              btnSnap.classList.toggle('active-toggle', snapEnabled);
+            }
+            const cPos = new THREE.Vector3(...st.c);
+            let targetP = pieces.find((x) => x.id === st.pid);
+            if (!targetP) {
+              targetP = pieces[0];
+            }
+            dragState.pieceId = targetP.id;
+            dragState.cornerPos = cPos;
+            dragState.viewNormal = new THREE.Vector3(...st.vn);
+            dragState.basePiece = clonePieces([targetP])[0];
+            playbackState.activeTargetPiece = dragState.basePiece;
+            playbackState.phase = 'drag';
+            playbackState.phaseStart = now;
+          }
+        } else if (playbackState.phase === 'drag') {
+          const t = Math.min(1, (now - playbackState.phaseStart) / 760);
+          const u = easeInOut(t);
+          const cPos = dragState.cornerPos;
+          const tPos = new THREE.Vector3(...st.p);
+          const curPt = cPos.clone().lerp(tPos, u);
+          const res = computeDragFold(playbackState.activeTargetPiece, cPos, curPt, dragState.viewNormal, st.act);
+          renderPreview(res);
+          if (t >= 1) {
+            const finalRes = computeDragFold(playbackState.activeTargetPiece, cPos, tPos, dragState.viewNormal, st.act);
+            renderPreview(null);
+            if (finalRes) commitDragResult(finalRes);
+            playbackState.phase = 'pause';
+            playbackState.phaseStart = now;
+          }
+        } else if (playbackState.phase === 'pause') {
+          if (now - playbackState.phaseStart >= 240) {
+            playbackState.stepIdx++;
+            playbackState.phase = 'cam';
+            playbackState.phaseStart = now;
+            playbackState.startCamDir.copy(orbit.camDir);
+            playbackState.startCamUp.copy(orbit.camUp);
+            playbackState.startRadius = orbit.radius;
+          }
+        }
+      }
+
+      function encodeSharePayload() {
+        const payload = {
+          v: 1,
+          cam0: recordState.cam0,
+          snap0: recordState.snap0 ? 1 : 0,
+          init: recordState.initState,
+          steps: recordState.steps,
+          camEnd: recordState.camEnd
+        };
+        const json = JSON.stringify(payload);
+        const bytes = new TextEncoder().encode(json);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function decodeShareToken(rawStr) {
+        let s = (rawStr || '').trim();
+        const m = s.match(/fold=([A-Za-z0-9\-_]+)/);
+        if (m) s = m[1];
+        s = s.replace(/-/g, '+').replace(/_/g, '/');
+        while (s.length % 4) s += '=';
+        const bin = atob(s);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const json = new TextDecoder().decode(bytes);
+        const data = JSON.parse(json);
+        if (!data || !Array.isArray(data.steps)) throw new Error('invalid');
+        return data;
+      }
+
+      function loadSharedRecording(rawStr) {
+        try {
+          const data = decodeShareToken(rawStr);
+          if (recordState.active) recordState.active = false;
+          if (playbackState.active) stopPlayback();
+          recordState.cam0 = data.cam0 || null;
+          recordState.snap0 = data.snap0 !== 0;
+          recordState.initState = data.init || null;
+          recordState.steps = data.steps;
+          recordState.camEnd = data.camEnd || null;
+          updateRecordUI();
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function openShareModal() {
+        if (recordState.active) toggleRecord();
+        const statusEl = document.getElementById('share-status-text');
+        const outEl = document.getElementById('share-output');
+        statusEl.textContent = `当前录制：${recordState.steps.length} 步`;
+        if (recordState.steps.length > 0) {
+          const token = encodeSharePayload();
+          const hashStr = '#fold=' + token;
+          try { history.replaceState(null, '', hashStr); } catch (e) {}
+          const hasHttp = window.location && (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+          outEl.value = hasHttp ? (window.location.origin + window.location.pathname + hashStr) : hashStr;
+        } else {
+          outEl.value = '';
+        }
+        document.getElementById('modal-share').classList.add('open');
+      }
+
+      document.getElementById('btn-record').addEventListener('click', toggleRecord);
+      function openReplayModal() {
+        if (recordState.active) toggleRecord();
+        const statusEl = document.getElementById('replay-status-text');
+        const inEl = document.getElementById('replay-input');
+        if (recordState.steps.length > 0) {
+          statusEl.textContent = `当前录制：${recordState.steps.length} 步（可直接回放或替换为他人代码）`;
+          inEl.value = '#fold=' + encodeSharePayload();
+        } else {
+          statusEl.textContent = '暂无录制，可粘贴他人分享的 #fold=... 代码';
+          inEl.value = '';
+        }
+        document.getElementById('modal-replay').classList.add('open');
+      }
+
+      document.getElementById('btn-replay').addEventListener('click', () => {
+        if (playbackState.active) stopPlayback();
+        else openReplayModal();
+      });
+      document.getElementById('btn-close-replay').addEventListener('click', () => {
+        document.getElementById('modal-replay').classList.remove('open');
+      });
+      document.getElementById('btn-cancel-replay').addEventListener('click', () => {
+        document.getElementById('modal-replay').classList.remove('open');
+      });
+      document.getElementById('btn-start-replay').addEventListener('click', () => {
+        const val = document.getElementById('replay-input').value.trim();
+        if (!val) {
+          showToast('请先录制或粘贴折法代码');
+          return;
+        }
+        if (loadSharedRecording(val)) {
+          document.getElementById('modal-replay').classList.remove('open');
+          startPlayback();
+        } else {
+          showToast('折法代码格式无效，请检查是否完整');
+        }
+      });
+      document.getElementById('btn-share').addEventListener('click', openShareModal);
+      document.getElementById('btn-close-share').addEventListener('click', () => {
+        document.getElementById('modal-share').classList.remove('open');
+      });
+      document.getElementById('btn-copy-share').addEventListener('click', () => {
+        const outEl = document.getElementById('share-output');
+        if (!outEl.value) { showToast('请先录制折法后再复制'); return; }
+        outEl.select();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(outEl.value).then(() => showToast('已复制折法分享链接')).catch(() => {
+            try { document.execCommand('copy'); showToast('已复制折法分享链接'); } catch (e) {}
+          });
+        } else {
+          try { document.execCommand('copy'); showToast('已复制折法分享链接'); } catch (e) {}
+        }
+      });
+      document.getElementById('btn-import-share').addEventListener('click', () => {
+        const val = document.getElementById('share-input').value;
+        if (loadSharedRecording(val)) {
+          document.getElementById('modal-share').classList.remove('open');
+          startPlayback();
+        } else {
+          showToast('分享链接或代码格式无效');
+        }
+      });
+
+      // Boot
+      window.onload = () => {
+        if (!loadFromLocalStorage()) {
+          createInitialSheet();
+        }
+        const initFoldParam = (window.location && (window.location.hash || window.location.search)) || '';
+        if (initFoldParam.includes('fold=') && loadSharedRecording(initFoldParam)) {
+          showToast('已加载分享的折法，点击「▶ 回放」观看');
+        }
+        rebuildPaperMeshes();
+        updateMetricsUI();
+        updateToolbarButtons();
+        updateOrigamiCamera();
+
+        let lastTime = performance.now();
+        function animate(now) {
+          requestAnimationFrame(animate);
+          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+
+          if (playbackState.active) {
+            stepPlayback(now);
+          } else if (gameMode === 'flying') {
+            stepFlightPhysics(dt);
+          }
+
+          renderer.render(scene, camera);
+        }
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
