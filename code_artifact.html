@@ -64,8 +64,9 @@
       gap: 16px;
     }
 
-    /* Status Card (Top-Left) */
+    /* Status Card (Top-Left, replaced by back button) */
     .status-card {
+      display: none;
       pointer-events: auto;
       background: var(--bg-card);
       border: 2px solid var(--border-card);
@@ -335,7 +336,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 30;
+      z-index: 60;
       background: rgba(24, 14, 7, 0.62);
       backdrop-filter: blur(4px);
       display: none;
@@ -553,36 +554,12 @@
       }
 
       .status-card {
-        padding: 8px 14px;
-        min-width: 0;
-        max-width: none;
-        width: fit-content;
-        align-self: flex-start;
-        border-radius: 12px;
-      }
-
-      .status-title,
-      .status-hint,
-      .status-creases-wrap {
         display: none;
       }
 
-      .status-meta {
-        font-size: 13px;
-        margin-bottom: 0;
-        white-space: nowrap;
-      }
-
-      .status-divider {
-        margin-bottom: 8px;
-      }
-
-      .metric-row {
-        margin-bottom: 6px;
-      }
-
-      .metric-label {
-        font-size: 12px;
+      .btn-back {
+        display: inline-flex;
+        align-self: flex-start;
       }
 
       .hud-top {
@@ -593,35 +570,74 @@
       }
 
       .toolbar {
+        width: 100%;
         justify-content: center;
-        gap: 8px;
+        gap: 5px;
         padding-bottom: env(safe-area-inset-bottom, 4px);
       }
 
+      .toolbar #btn-undo {
+        order: 1;
+        margin-right: auto;
+      }
+
+      .toolbar #btn-snap {
+        order: 2;
+      }
+
+      .toolbar #btn-touch-mode {
+        order: 3;
+      }
+
+      .toolbar .more-wrap {
+        order: 4;
+      }
+
+      .toolbar #btn-reset {
+        order: 5;
+        margin-left: auto;
+      }
+
       .btn {
-        height: 44px;
-        padding: 0 12px;
-        font-size: 13px;
-        border-radius: 12px;
+        height: 38px;
+        padding: 0 9px;
+        font-size: 12px;
+        border-radius: 11px;
+        white-space: nowrap;
+      }
+
+      .btn-back {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        border-radius: 11px;
       }
 
       .btn-icon {
-        width: 44px;
+        width: 38px;
       }
 
       .fold-pill {
-        bottom: 78px;
+        bottom: 66px;
       }
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 12px;
+      pointer-events: auto;
+      position: relative;
+      z-index: 25;
+      cursor: pointer;
     }
 
     .touch-mode-btn {
       display: none;
-      position: fixed;
-      right: 16px;
-      bottom: max(76px, calc(env(safe-area-inset-bottom, 16px) + 64px));
-      z-index: 35;
-      pointer-events: auto;
-      box-shadow: var(--shadow-soft);
     }
 
     .touch-mode-btn.visible {
@@ -633,13 +649,263 @@
         display: inline-flex;
       }
     }
+
+    /* Plane Catalog Modal */
+    .catalog-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .catalog-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-card);
+      background: #fffdf8;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .catalog-item:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .catalog-thumb {
+      width: 76px;
+      height: 58px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid rgba(150, 122, 84, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .catalog-thumb img, .catalog-thumb svg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .catalog-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .catalog-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 5px;
+    }
+
+    .catalog-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .catalog-stat-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 18px;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .catalog-bar-track {
+      height: 5px;
+      border-radius: 3px;
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .catalog-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: var(--accent);
+    }
+
+    .catalog-detail-hero {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .catalog-detail-hero .catalog-thumb {
+      width: 112px;
+      height: 84px;
+    }
+
+    .catalog-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 4px 0 6px;
+    }
+
+    .catalog-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-card);
+      background: #fffdf8;
+      color: var(--text-sub);
+    }
+
+    .catalog-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #fffdf8;
+      border: 1px solid rgba(150, 122, 84, 0.22);
+    }
+
+    /* Home / Title Screen */
+    .home-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+      background:
+        linear-gradient(135deg, rgba(253, 247, 233, 0.03) 1px, transparent 1px),
+        linear-gradient(225deg, rgba(253, 247, 233, 0.03) 1px, transparent 1px),
+        radial-gradient(circle at 50% 34%, rgba(92, 59, 34, 0.94) 0%, rgba(45, 27, 14, 0.98) 62%, rgba(24, 14, 7, 1) 100%);
+      background-size: 48px 48px, 48px 48px, 100% 100%;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .home-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .home-card {
+      width: min(360px, 100%);
+      background: rgba(253, 247, 233, 0.06);
+      border: 1.5px solid rgba(253, 247, 233, 0.14);
+      border-radius: 28px;
+      padding: 28px 24px 24px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .home-badge {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: #fdf7e9;
+      background: rgba(207, 106, 77, 0.28);
+      border: 1px solid rgba(207, 106, 77, 0.55);
+      padding: 4px 14px;
+      border-radius: 999px;
+    }
+
+    .home-title {
+      margin: 2px 0 0;
+      font-size: clamp(30px, 7.5vw, 38px);
+      font-weight: 900;
+      letter-spacing: 2.5px;
+      color: #fdf7e9;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .home-hero-stage {
+      position: relative;
+      width: 220px;
+      height: 146px;
+      margin: 4px 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .home-hero-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.42));
+    }
+
+    .home-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .home-btn {
+      width: 100%;
+      height: 48px;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+      border-radius: 14px;
+      gap: 8px;
+    }
+
+    .home-btn-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(150, 122, 84, 0.16);
+      color: var(--text-sub);
+    }
   </style>
 </head>
 <body>
   <div id="canvas-container"></div>
 
+  <!-- Home / Title Screen -->
+  <div class="home-screen" id="home-screen">
+    <div class="home-card">
+      <span class="home-badge">3D 折纸实验室</span>
+      <h1 class="home-title">纸飞机模拟器</h1>
+      <div class="home-hero-stage" style="width:240px;height:165px;border-radius:18px;overflow:hidden;border:1px solid rgba(253,247,233,0.14);box-shadow:0 14px 28px rgba(0,0,0,0.4);">
+        <img src="data:image/jpeg;base64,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" alt="Atlas 纸飞机" style="width:100%;height:100%;object-fit:cover;display:block;">
+      </div>
+      <div class="home-actions">
+        <button class="btn primary home-btn" id="btn-home-start">开始折飞机</button>
+        <button class="btn home-btn" id="btn-home-demo">▶ 折法演示 <span class="home-btn-tag">Atlas</span></button>
+        <button class="btn home-btn" id="btn-home-about">更多内容</button>
+      </div>
+    </div>
+  </div>
+
   <div class="hud-layer" id="hud-origami">
     <div class="hud-top">
+      <!-- Mobile Top-Left Back Button -->
+      <button class="btn btn-back" id="btn-back" title="返回首页" aria-label="返回首页">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+
       <!-- Top-Left Status Card (3 lines only) -->
       <div class="status-card">
         <h1 class="status-title">纸飞机模拟器</h1>
@@ -663,11 +929,13 @@
             <button class="btn" id="btn-replay" title="慢速流畅回放录制或导入的代码">▶ 回放</button>
             <button class="btn" id="btn-share" title="生成或导入折法分享链接">分享</button>
             <button class="btn" id="btn-sound" title="音效开关">🔊 音效开</button>
+            <button class="btn" id="btn-catalog">资料</button>
+            <button class="btn" id="btn-help">操作提示</button>
           </div>
         </div>
+        <button class="btn touch-mode-btn" id="btn-touch-mode">当前：折叠</button>
       </div>
     </div>
-    <button class="btn touch-mode-btn" id="btn-touch-mode">当前：折叠</button>
   </div>
 
   <!-- Live Fold / Unfold Angle Pill -->
@@ -739,6 +1007,67 @@
     </div>
   </div>
 
+
+
+  <!-- Home About Modal -->
+  <div class="modal-backdrop" id="modal-home-about">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">更多内容</h2>
+        <button class="modal-close" id="btn-close-about">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.6;color:var(--text-main);margin-bottom:16px;">
+        <div style="padding:10px 12px;border-radius:12px;background:#fffdf8;border:1px solid rgba(150,122,84,0.22);">
+          <div style="font-weight:800;margin-bottom:4px;">内核参考</div>
+          <div style="color:var(--text-sub);">折叠与拓扑计算参考了 <a href="https://github.com/georgiee/origami" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">georgiee/origami</a> 与 <a href="https://github.com/rabbit-ear/rabbit-ear" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">rabbit-ear/rabbit-ear</a> 两个开源折纸内核，并基于 Three.js 构建实时 3D 纸张与飞行气动模拟。</div>
+        </div>
+        <div style="padding:10px 12px;border-radius:12px;background:#fffdf8;border:1px solid rgba(150,122,84,0.22);">
+          <div style="font-weight:800;margin-bottom:4px;">纸飞机数据来源</div>
+          <div style="color:var(--text-sub);">资料栏中收录的 109 种纸飞机机型、设计师及三围属性均整理自 <a href="https://www.foldableflight.com/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">Foldable Flight</a>。</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn primary" id="btn-ok-about">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plane Catalog Modal -->
+  <div class="modal-backdrop" id="modal-catalog">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="btn" id="btn-catalog-back" style="display:none;height:30px;padding:0 10px;font-size:12px;">← 返回</button>
+          <h2 class="modal-title" id="catalog-modal-title">纸飞机资料</h2>
+        </div>
+        <button class="modal-close" id="btn-close-catalog">✕</button>
+      </div>
+      <input id="catalog-search" type="text" placeholder="搜索 109 种纸飞机名称 / 类型 / 设计师..." style="width:100%;margin-bottom:10px;padding:8px 11px;border-radius:10px;border:1.5px solid var(--border-card);background:#fffdf8;color:var(--text-main);font-size:13px;" />
+      <div class="catalog-list" id="catalog-list-view"></div>
+      <div id="catalog-detail-view" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- Help / Controls Modal -->
+  <div class="modal-backdrop" id="modal-help">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">操作提示</h2>
+        <button class="modal-close" id="btn-close-help">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.55;color:var(--text-main);margin-bottom:16px;">
+        <div><strong>折叠：</strong>左键拖动纸角或边缘即可折出折痕；手机端在「当前：折叠」模式下单指拖动。</div>
+        <div><strong>翻开：</strong>右键拖动或按住 Shift + 左键拖动（手机端切换为「当前：掀开」后单指拖动），可将已折层立起或摊平。</div>
+        <div><strong>辅助：</strong>开启时自动吸附对齐折角与中线，且翻开角度按 30° 步进；关闭后可自由平滑调整。</div>
+        <div><strong>插袋：</strong>开启后将纸角拖向多层重叠的开口口袋位置，预览变绿松手即可塞入袋中。</div>
+        <div><strong>压平：</strong>开启后点击立起的双层夹角即可压平；再次点击已压平部位可还原立起并保留折痕。</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn primary" id="btn-ok-help">知道了</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Replay Input Modal -->
   <div class="modal-backdrop" id="modal-replay">
     <div class="modal-card">
@@ -781,7 +1110,7 @@
       // =========================================================
       const A4_W = 0.210;
       const A4_H = 0.297;
-      const LAYER_GAP = 0.00010;
+      const LAYER_GAP = 0.00005;
       const CREASE_LIFT = 0.00003;
       const MIN_POLY_AREA = 0.00004;
       const STORAGE_KEY = 'paper_airplane_sim_save_v2';
@@ -1159,7 +1488,7 @@
       }
 
       function saveHistory() {
-        historyStack.push({ pieces: clonePieces(pieces), edges: cloneEdges(foldEdges) });
+        historyStack.push({ pieces: clonePieces(pieces), edges: cloneEdges(foldEdges), nextPieceId, nextEdgeId });
         if (historyStack.length > 60) historyStack.shift();
         redoStack = [];
         updateToolbarButtons();
@@ -1168,11 +1497,16 @@
 
       function undo(fromPlayback = false) {
         if (historyStack.length === 0 || gameMode !== 'origami') return;
-        if (recordState.active && fromPlayback !== true) recordState.steps.push({ t: 'u' });
-        redoStack.push({ pieces: clonePieces(pieces), edges: cloneEdges(foldEdges) });
+        if (recordState.active && fromPlayback !== true && recordState.steps.length > 0) {
+          recordState.undoneSteps.push(recordState.steps.pop());
+          updateRecordUI();
+        }
+        redoStack.push({ pieces: clonePieces(pieces), edges: cloneEdges(foldEdges), nextPieceId, nextEdgeId });
         const snap = historyStack.pop();
         pieces = snap.pieces;
         foldEdges = snap.edges;
+        if (typeof snap.nextPieceId === 'number') nextPieceId = snap.nextPieceId;
+        if (typeof snap.nextEdgeId === 'number') nextEdgeId = snap.nextEdgeId;
         playPaperRustle(0.35);
         rebuildPaperMeshes();
         updateMetricsUI();
@@ -1182,11 +1516,16 @@
 
       function redo(fromPlayback = false) {
         if (redoStack.length === 0 || gameMode !== 'origami') return;
-        if (recordState.active && fromPlayback !== true) recordState.steps.push({ t: 'r' });
-        historyStack.push({ pieces: clonePieces(pieces), edges: cloneEdges(foldEdges) });
+        if (recordState.active && fromPlayback !== true && recordState.undoneSteps.length > 0) {
+          recordState.steps.push(recordState.undoneSteps.pop());
+          updateRecordUI();
+        }
+        historyStack.push({ pieces: clonePieces(pieces), edges: cloneEdges(foldEdges), nextPieceId, nextEdgeId });
         const snap = redoStack.pop();
         pieces = snap.pieces;
         foldEdges = snap.edges;
+        if (typeof snap.nextPieceId === 'number') nextPieceId = snap.nextPieceId;
+        if (typeof snap.nextEdgeId === 'number') nextEdgeId = snap.nextEdgeId;
         playPaperRustle(0.35);
         rebuildPaperMeshes();
         updateMetricsUI();
@@ -1300,7 +1639,8 @@
               // Follow folded-onto direction (higher depth along facingSign), OR
               // carry a flap whose primary hinge is this edge (e.g. tucked underneath after an outer fold)
               const isAttachedFlap = other.hingeEdgeId === e.id;
-              if (other.layerIndex * facingSign > rootDepth || isAttachedFlap) {
+              const onMovingSide = ((dA < -1e-4 && dB < -1e-4) || ((dA < -1e-4 || dB < -1e-4) && other.hingeEdgeId !== null && curPiece && curPiece.hingeEdgeId !== e.id)) && Math.abs(other.normal.dot(viewN)) >= 0.85;
+              if (other.layerIndex * facingSign > rootDepth || isAttachedFlap || onMovingSide) {
                 movingIds.add(otherId);
                 queue.push(otherId);
               }
@@ -1376,8 +1716,13 @@
           const ap = new THREE.Vector3().subVectors(pt, a);
           return new THREE.Vector3().crossVectors(ap, ab).length() / len;
         };
-        const isOnRootHinge = (a, b) =>
-          distLineU(a, hA, hB) < 0.0005 && distLineU(b, hA, hB) < 0.0005;
+        const isOnRootHinge = (a, b) => {
+          if (distLineU(a, hA, hB) >= 0.0005 || distLineU(b, hA, hB) >= 0.0005) return false;
+          const ab = new THREE.Vector3().subVectors(b, a);
+          if (ab.lengthSq() < 1e-10) return false;
+          ab.normalize();
+          return Math.abs(ab.dot(hDir)) > 0.98;
+        };
 
         // Determine fold stack direction from rootPiece's hinge edge (strictly acyclic DAG)
         const rootEdge = activeEdge;
@@ -1607,7 +1952,8 @@
         if (visited.has(piece.id)) return new THREE.Vector3();
         visited.add(piece.id);
         const rootBase = pieces.find((p) => p.hingeEdgeId === null) || pieces[0];
-        if (rootBase && Math.abs(piece.normal.dot(rootBase.normal)) > 0.98) {
+        if (rootBase && Math.abs(piece.normal.dot(rootBase.normal)) > 0.98 &&
+            Math.abs(new THREE.Vector3().subVectors(piece.vertices[0], rootBase.vertices[0]).dot(rootBase.normal)) < 1e-3) {
           return piece.normal.clone().multiplyScalar(piece.layerIndex * LAYER_GAP);
         }
         const base = getAngledBasePiece(piece);
@@ -2503,8 +2849,14 @@
               const ap = new THREE.Vector3().subVectors(pt, a);
               return new THREE.Vector3().crossVectors(ap, ab).length() / len;
             };
-            const isCollinearRoot = (a, b) =>
-              distLineU(a, hA, hB) < 0.0005 && distLineU(b, hA, hB) < 0.0005;
+            const hDirU = new THREE.Vector3().subVectors(hB, hA).normalize();
+            const isCollinearRoot = (a, b) => {
+              if (distLineU(a, hA, hB) >= 0.0005 || distLineU(b, hA, hB) >= 0.0005) return false;
+              const ab = new THREE.Vector3().subVectors(b, a);
+              if (ab.lengthSq() < 1e-10) return false;
+              ab.normalize();
+              return Math.abs(ab.dot(hDirU)) > 0.98;
+            };
             let wouldTear = false;
             for (const fe of foldEdges) {
               if (isCollinearRoot(fe.a, fe.b)) continue;
@@ -3629,6 +3981,13 @@
         });
       }
 
+      const btnBack = document.getElementById('btn-back');
+      if (btnBack) {
+        btnBack.addEventListener('click', () => {
+          if (typeof showHomeScreen === 'function') showHomeScreen();
+        });
+      }
+
       const btnTouchMode = document.getElementById('btn-touch-mode');
       if (btnTouchMode) {
         const isMobileClient =
@@ -3706,6 +4065,7 @@
         snap0: true,
         initState: null,
         steps: [],
+        undoneSteps: [],
         camEnd: null
       };
 
@@ -3788,6 +4148,7 @@
       }
 
       function recordOpStep(act, pid, cornerPos, hitPt, viewNormal) {
+        recordState.undoneSteps = [];
         recordState.steps.push({
           t: 'op',
           act,
@@ -3796,6 +4157,7 @@
           p: [r5(hitPt.x), r5(hitPt.y), r5(hitPt.z)],
           vn: [r5(viewNormal.x), r5(viewNormal.y), r5(viewNormal.z)],
           s: snapEnabled ? 1 : 0,
+          tk: tuckEnabled ? 1 : 0,
           cam: snapCam()
         });
         updateRecordUI();
@@ -3824,6 +4186,7 @@
           recordState.snap0 = snapEnabled;
           recordState.initState = null;
           recordState.steps = [];
+          recordState.undoneSteps = [];
           recordState.camEnd = null;
           showToast('已重置纸张并开始录制');
         } else {
@@ -3937,9 +4300,29 @@
               btnSnap.classList.toggle('active-toggle', snapEnabled);
             }
             const cPos = new THREE.Vector3(...st.c);
+            const vnVec = new THREE.Vector3(...st.vn);
             let targetP = pieces.find((x) => x.id === st.pid);
-            if (!targetP) {
-              targetP = pieces[0];
+            const isTargetValid = targetP && (
+              st.act === 'unsquash'
+                ? !!targetP.squashData
+                : distPointToPoly3D(cPos, targetP.vertices, targetP.normal) < 0.015
+            );
+            if (!isTargetValid) {
+              const cands = pieces.filter((x) =>
+                st.act === 'unsquash'
+                  ? (!!x.squashData && distPointToPoly3D(cPos, x.vertices, x.normal) < 0.02)
+                  : (distPointToPoly3D(cPos, x.vertices, x.normal) < 0.015 && Math.abs(x.normal.dot(vnVec)) > 0.7)
+              );
+              if (cands.length > 0) {
+                cands.sort((a, b) => {
+                  const da = a.layerIndex * (vnVec.dot(a.normal) >= 0 ? 1 : -1);
+                  const db = b.layerIndex * (vnVec.dot(b.normal) >= 0 ? 1 : -1);
+                  return db - da;
+                });
+                targetP = cands[0];
+              } else if (!targetP) {
+                targetP = pieces[0];
+              }
             }
             dragState.pieceId = targetP.id;
             dragState.cornerPos = cPos;
@@ -4077,6 +4460,1785 @@
         document.getElementById('modal-replay').classList.add('open');
       }
 
+
+      const DEFAULT_PLANE_THUMB = 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2090%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M12%2046L106%2018L46%2058L12%2046Z%22%20fill%3D%22%23e9f2e6%22%20stroke%3D%22%238a7456%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M46%2058L106%2018L64%2074L46%2058Z%22%20fill%3D%22%23fdfaf2%22%20stroke%3D%22%238a7456%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M46%2058L52%2072L64%2062%22%20fill%3D%22%23d9cbb3%22%20stroke%3D%22%238a7456%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E';
+      const PLANE_CATALOG = [
+        {
+          "id": "a-3-afterburner",
+          "name": "A-3 Afterburner",
+          "type": "喷气机",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "A-3 Afterburner uses brilliant origami to create a rounded engine at its rear.",
+          "stats": {
+            "acc": 5,
+            "spd": 3,
+            "gld": 8
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "aerodactyl",
+          "name": "AeroDactyl",
+          "type": "特技机",
+          "level": "简单",
+          "designer": "Will Barron",
+          "desc": "AeroDactyl is easy to fold and it flaps as it flies!",
+          "stats": {
+            "acc": 3,
+            "spd": 3,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "aethon",
+          "name": "Aethon",
+          "type": "混合型",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Aethon offers a nice balance of speed and gliding ability.",
+          "stats": {
+            "acc": 7,
+            "spd": 6,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "alkonost",
+          "name": "Alkonost",
+          "type": "飞镖",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Alkonost is hard to fold, but it can fly over 160 feet!",
+          "stats": {
+            "acc": 7,
+            "spd": 9,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "alpha-lock",
+          "name": "Alpha Lock",
+          "type": "滑翔机",
+          "level": "简单",
+          "designer": "Kyle Boyer",
+          "desc": "Alpha Lock is easy to fold and it can fly extremely far!",
+          "stats": {
+            "acc": 5,
+            "spd": 4,
+            "gld": 8
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "arrowhead",
+          "name": "Arrowhead",
+          "type": "飞镖",
+          "level": "简单",
+          "designer": "Kyle Boyer",
+          "desc": "Tutorials for Arrowhead have been viewed over 100 million times!",
+          "stats": {
+            "acc": 6,
+            "spd": 7,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "artemis",
+          "name": "Artemis",
+          "type": "混合型",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "Artemis, designed by Paper Base, features cool fins and flies well!",
+          "stats": {
+            "acc": 9,
+            "spd": 6,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "asteroid",
+          "name": "Asteroid",
+          "type": "混合型",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Asteroid uses clever origami to fold into its unique shape.",
+          "stats": {
+            "acc": 3,
+            "spd": 5,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "astral",
+          "name": "Astral",
+          "type": "混合型",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Astral is fairly easy to fold and flies extremely far.",
+          "stats": {
+            "acc": 3,
+            "spd": 7,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "atlas",
+          "name": "Atlas",
+          "type": "滑翔机",
+          "level": "很简单",
+          "designer": "Kyle Boyer",
+          "desc": "Atlas is very easy to fold, and can perform aerobatic maneuvers!",
+          "stats": {
+            "acc": 3,
+            "spd": 3,
+            "gld": 7
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "back-to-sender",
+          "name": "Back to Sender",
+          "type": "特技机",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "This plane is a great boomerang, designed by Aiden Dominguez.",
+          "stats": {
+            "acc": 6,
+            "spd": 4,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "ballista",
+          "name": "Ballista",
+          "type": "飞镖",
+          "level": "简单",
+          "designer": "Kyle Boyer",
+          "desc": "Ballista is the fastest plane on the site. Launch it with all your might!",
+          "stats": {
+            "acc": 7,
+            "spd": 10,
+            "gld": 2
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "blitz",
+          "name": "Blitz",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Blitz is capable of flying nearly 200 feet!",
+          "stats": {
+            "acc": 7,
+            "spd": 9,
+            "gld": 3
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "bomber",
+          "name": "Bomber",
+          "type": "特技机",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Bomber looks amazing and glides beautifully.",
+          "stats": {
+            "acc": 4,
+            "spd": 4,
+            "gld": 8
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "bosklapper",
+          "name": "Bosklapper",
+          "type": "特技机",
+          "level": "简单",
+          "designer": "Other",
+          "desc": "Bosklapper is a brilliant airtime glider and boomerang!",
+          "stats": {
+            "acc": 5,
+            "spd": 4,
+            "gld": 10
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "brigand",
+          "name": "Brigand",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Throw Brigand high into the air and watch it fly a great distance!",
+          "stats": {
+            "acc": 4,
+            "spd": 3,
+            "gld": 7
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "challenger-alpha",
+          "name": "Challenger Alpha",
+          "type": "喷气机",
+          "level": "进阶",
+          "designer": "Other",
+          "desc": "Neal Rawat's Challenger Alpha is an epic jet that flies well!",
+          "stats": {
+            "acc": 6,
+            "spd": 8,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "concorde",
+          "name": "Concorde",
+          "type": "喷气机",
+          "level": "简单",
+          "designer": "Other",
+          "desc": "Concorde is based on the classic dart, but has a few extra steps.",
+          "stats": {
+            "acc": 8,
+            "spd": 9,
+            "gld": 2
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "corsair",
+          "name": "Corsair",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Corsair is great for indoor and outdoor flying!",
+          "stats": {
+            "acc": 4,
+            "spd": 4,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "crossbow",
+          "name": "Crossbow",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Crossbow is inspired by Arrowhead and flies even farther!",
+          "stats": {
+            "acc": 7,
+            "spd": 7,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "cub",
+          "name": "Cub",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Julian Chee",
+          "desc": "Cub is the prototype for the world record breaking design, CHEEtah!",
+          "stats": {
+            "acc": 5,
+            "spd": 5,
+            "gld": 10
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "dagger",
+          "name": "Dagger",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Dagger is very fast and it flies very, very far!",
+          "stats": {
+            "acc": 8,
+            "spd": 9,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "destiny",
+          "name": "Destiny",
+          "type": "混合型",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "Destiny is brilliantly designed by Zhang Renjie.",
+          "stats": {
+            "acc": 6,
+            "spd": 6,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "diamond-head",
+          "name": "Diamond Head",
+          "type": "特技机",
+          "level": "简单",
+          "designer": "Will Barron",
+          "desc": "Diamond Head can be folded as a traditional glider or as a boomerang.",
+          "stats": {
+            "acc": 7,
+            "spd": 4,
+            "gld": 7
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "double-take",
+          "name": "Double Take",
+          "type": "滑翔机",
+          "level": "简单",
+          "designer": "Kyle Boyer",
+          "desc": "Double Take may look strange, but it still flies well.",
+          "stats": {
+            "acc": 5,
+            "spd": 2,
+            "gld": 7
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "dreadnought",
+          "name": "Dreadnought",
+          "type": "喷气机",
+          "level": "简单",
+          "designer": "Kyle Boyer",
+          "desc": "Dreadnought is an asymmetrical jet that flies over 100 feet!",
+          "stats": {
+            "acc": 8,
+            "spd": 9,
+            "gld": 2
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "durandal",
+          "name": "Durandal",
+          "type": "喷气机",
+          "level": "专家",
+          "designer": "Kyle Boyer",
+          "desc": "Durandal is very difficult to fold, but it looks amazing and flies well too!",
+          "stats": {
+            "acc": 7,
+            "spd": 8,
+            "gld": 3
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "eclipse",
+          "name": "Eclipse",
+          "type": "滑翔机",
+          "level": "专家",
+          "designer": "Kyle Boyer",
+          "desc": "Eclipse is an origami masterpiece, but it's very difficult to fold!",
+          "stats": {
+            "acc": 5,
+            "spd": 2,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "elanus",
+          "name": "Elanus",
+          "type": "滑翔机",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Elanus is one of the best gliders you will ever fold!",
+          "stats": {
+            "acc": 3,
+            "spd": 3,
+            "gld": 10
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "elexi",
+          "name": "Elexi",
+          "type": "喷气机",
+          "level": "进阶",
+          "designer": "Other",
+          "desc": "Elexi is designed by jet-specialist Aleks Karlsen!",
+          "stats": {
+            "acc": 7,
+            "spd": 7,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "ember",
+          "name": "Ember",
+          "type": "混合型",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Ember is a hybrid that boasts an incredible glide ratio.",
+          "stats": {
+            "acc": 5,
+            "spd": 4,
+            "gld": 8
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "emperion-one",
+          "name": "Emperion One",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Emperion One is a great glider with and without the PowerUp motors!",
+          "stats": {
+            "acc": 6,
+            "spd": 3,
+            "gld": 8
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "envoy",
+          "name": "Envoy",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Envoy is a slow, graceful glider with very large wings.",
+          "stats": {
+            "acc": 4,
+            "spd": 3,
+            "gld": 8
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "f-102-delta",
+          "name": "F-102 Delta",
+          "type": "喷气机",
+          "level": "进阶",
+          "designer": "Michael LaFosse",
+          "desc": "F-102 Delta is a beautiful origami jet designed by Michael LaFosse.",
+          "stats": {
+            "acc": 3,
+            "spd": 7,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "f-11d-blackwing",
+          "name": "F-11d BlackWing",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Evan Brus",
+          "desc": "F-11d BlackWing is Evan Brus's best known design!",
+          "stats": {
+            "acc": 5,
+            "spd": 4,
+            "gld": 7
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "f-14-tomcat",
+          "name": "F-14 Tomcat",
+          "type": "喷气机",
+          "level": "进阶",
+          "designer": "Michael LaFosse",
+          "desc": "Designed by Michael LaFosse, F-14 Tomcat is truly iconic!",
+          "stats": {
+            "acc": 4,
+            "spd": 4,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "f-21-tigershrike",
+          "name": "F-21 TigerShrike",
+          "type": "喷气机",
+          "level": "进阶",
+          "designer": "Evan Brus",
+          "desc": "F-21 TigerShrike uses clever folding and cutting to arrive at its shape.",
+          "stats": {
+            "acc": 4,
+            "spd": 5,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "firefly-5",
+          "name": "Firefly 5",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Wang Chenghao",
+          "desc": "This World Record prototype can fly over 300 feet!!!",
+          "stats": {
+            "acc": 4,
+            "spd": 5,
+            "gld": 10
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "firestrike",
+          "name": "Firestrike",
+          "type": "混合型",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Firestrike features a unique folding sequence to create its awesome fins!",
+          "stats": {
+            "acc": 7,
+            "spd": 6,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "flare-glider-version",
+          "name": "Flare (Glider Version)",
+          "type": "滑翔机",
+          "level": "简单",
+          "designer": "Kyle Boyer",
+          "desc": "Flare is relatively easy to fold and flies nicely!",
+          "stats": {
+            "acc": 4,
+            "spd": 5,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "fork-wing",
+          "name": "Fork-Wing",
+          "type": "喷气机",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "Designed by Ian Zhou, Fork-Wing is a Grand Prize Winner of our contest!",
+          "stats": {
+            "acc": 7,
+            "spd": 9,
+            "gld": 3
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "ghost-bat",
+          "name": "Ghost Bat",
+          "type": "特技机",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Ghost Bat flaps as it flies while also boasting a great glide ratio.",
+          "stats": {
+            "acc": 3,
+            "spd": 3,
+            "gld": 7
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "gremlin",
+          "name": "Gremlin",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Will Barron",
+          "desc": "Gremlin is relatively easy to fold and flies quite well.",
+          "stats": {
+            "acc": 6,
+            "spd": 7,
+            "gld": 7
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "guardian",
+          "name": "Guardian",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Guardian is an excellent dart that flies really far!",
+          "stats": {
+            "acc": 5,
+            "spd": 7,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "halo",
+          "name": "Halo",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Will Barron",
+          "desc": "Halo features a clever lock and flies very, very well!",
+          "stats": {
+            "acc": 5,
+            "spd": 5,
+            "gld": 8
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "havoc",
+          "name": "Havoc",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Throw Havoc as hard as you can and watch it disappear into the distance!",
+          "stats": {
+            "acc": 6,
+            "spd": 7,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "insurgent",
+          "name": "Insurgent",
+          "type": "飞镖",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Insurgent looks amazing and flies well too!",
+          "stats": {
+            "acc": 6,
+            "spd": 9,
+            "gld": 2
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "invictus",
+          "name": "Invictus",
+          "type": "混合型",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Invictus locks together in a 3-dimensional shape and flies well.",
+          "stats": {
+            "acc": 6,
+            "spd": 6,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "jetstream",
+          "name": "Jetstream",
+          "type": "混合型",
+          "level": "很简单",
+          "designer": "Will Barron",
+          "desc": "Jetstream is an asymmetrical paper airplane that still flies well!",
+          "stats": {
+            "acc": 3,
+            "spd": 5,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "katana",
+          "name": "Katana",
+          "type": "喷气机",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Katana features a fully-rounded engine and cool tail fins!",
+          "stats": {
+            "acc": 4,
+            "spd": 6,
+            "gld": 7
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "kittyhawk",
+          "name": "KittyHawk",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Will Barron",
+          "desc": "KittyHawk features elegant folding and flight!",
+          "stats": {
+            "acc": 4,
+            "spd": 5,
+            "gld": 8
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "lancer",
+          "name": "Lancer",
+          "type": "飞镖",
+          "level": "专家",
+          "designer": "Kyle Boyer",
+          "desc": "Lancer is very hard to fold, but it flies over 150 feet!",
+          "stats": {
+            "acc": 9,
+            "spd": 10,
+            "gld": 2
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "lapetus",
+          "name": "Lapetus",
+          "type": "飞镖",
+          "level": "进阶",
+          "designer": "Other",
+          "desc": "Designed by Turbulent, Lapetus is an extremely fast dart!",
+          "stats": {
+            "acc": 8,
+            "spd": 9,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "liberty-airsled",
+          "name": "Liberty Airsled",
+          "type": "滑翔机",
+          "level": "简单",
+          "designer": "Will Barron",
+          "desc": "Liberty Airsled is a truly exceptional glider, capable of flying very far!",
+          "stats": {
+            "acc": 3,
+            "spd": 4,
+            "gld": 9
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "lingluo",
+          "name": "Lingluo",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "Lingluo, designed by Zhang Renjie, is an excellent glider!",
+          "stats": {
+            "acc": 5,
+            "spd": 5,
+            "gld": 8
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "looper",
+          "name": "Looper",
+          "type": "特技机",
+          "level": "进阶",
+          "designer": "Will Barron",
+          "desc": "Looper is an excellent stunt plane that boomerangs back to you!",
+          "stats": {
+            "acc": 7,
+            "spd": 3,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "mighty-eagle",
+          "name": "Mighty Eagle",
+          "type": "滑翔机",
+          "level": "简单",
+          "designer": "Other",
+          "desc": "Mighty Eagle is a competition winning glider, designed by Zayan.",
+          "stats": {
+            "acc": 2,
+            "spd": 3,
+            "gld": 10
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "mystic",
+          "name": "Mystic",
+          "type": "滑翔机",
+          "level": "很简单",
+          "designer": "Other",
+          "desc": "Mystic is a modified version of the Nakamura Lock, by Eiji Nakamura.",
+          "stats": {
+            "acc": 4,
+            "spd": 4,
+            "gld": 8
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "night-swifter",
+          "name": "Night Swifter",
+          "type": "特技机",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "Designed by Jared Ong Hong Hao, this is a modified version of The Swifter.",
+          "stats": {
+            "acc": 5,
+            "spd": 4,
+            "gld": 8
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "orion",
+          "name": "Orion",
+          "type": "滑翔机",
+          "level": "进阶",
+          "designer": "Evan Smithson",
+          "desc": "Orion is a Grand Prize Winner of the 2025 Paper Airplane Contest!",
+          "stats": {
+            "acc": 4,
+            "spd": 4,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "palladium",
+          "name": "Palladium",
+          "type": "滑翔机",
+          "level": "进阶",
+          "designer": "Other",
+          "desc": "Leo Liang's Palladium is the best airtime glider on this website!",
+          "stats": {
+            "acc": 4,
+            "spd": 4,
+            "gld": 9
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "pegasus",
+          "name": "Pegasus",
+          "type": "混合型",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Pegasus is a wild-looking paper airplane with a huge horn!",
+          "stats": {
+            "acc": 5,
+            "spd": 6,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "pendekar",
+          "name": "Pendekar",
+          "type": "飞镖",
+          "level": "简单",
+          "designer": "Kyle Boyer",
+          "desc": "Pendekar is easy to fold and flies incredibly well!",
+          "stats": {
+            "acc": 7,
+            "spd": 7,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "phenom",
+          "name": "Phenom",
+          "type": "喷气机",
+          "level": "专家",
+          "designer": "Kyle Boyer",
+          "desc": "Phenom is a lightning-fast jet, designed by Kyle Boyer!",
+          "stats": {
+            "acc": 6,
+            "spd": 8,
+            "gld": 2
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "plasma-x",
+          "name": "Plasma X",
+          "type": "混合型",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Plasma X is an incredible distance plane that can fly over 150 ft (50m)!",
+          "stats": {
+            "acc": 4,
+            "spd": 6,
+            "gld": 7
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "q-1-gannet",
+          "name": "Q-1 Gannet",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Evan Brus",
+          "desc": "Q-1 Gannet is a truly unique plane with its drone-like appearance.",
+          "stats": {
+            "acc": 4,
+            "spd": 3,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "q-2-griffon",
+          "name": "Q-2 Griffon",
+          "type": "混合型",
+          "level": "中等",
+          "designer": "Evan Brus",
+          "desc": "Use clever folding and cutting to make Q-2 Griffon, by Evan Brus.",
+          "stats": {
+            "acc": 5,
+            "spd": 5,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "quick-blade",
+          "name": "Quick Blade",
+          "type": "飞镖",
+          "level": "简单",
+          "designer": "Kyle Boyer",
+          "desc": "Quick Blade is easy to fold and flies over 100 ft (30m)!",
+          "stats": {
+            "acc": 8,
+            "spd": 7,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "quickdraw",
+          "name": "Quickdraw",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Quickdraw locks together in its 3-dimensional shape.",
+          "stats": {
+            "acc": 7,
+            "spd": 7,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "quill",
+          "name": "Quill",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Will Barron",
+          "desc": "Quill is an exceptional dart, capable of flying over 180 feet!",
+          "stats": {
+            "acc": 9,
+            "spd": 10,
+            "gld": 3
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "ranseur",
+          "name": "Ranseur",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Ranseur takes the classic dart to another level!",
+          "stats": {
+            "acc": 5,
+            "spd": 6,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "rebel",
+          "name": "Rebel",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Will Barron",
+          "desc": "Rebel locks together and flies exceptionally!",
+          "stats": {
+            "acc": 5,
+            "spd": 4,
+            "gld": 9
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "ripper",
+          "name": "Ripper",
+          "type": "喷气机",
+          "level": "进阶",
+          "designer": "Evan Smithson",
+          "desc": "Ripper looks amazing and flies well too!",
+          "stats": {
+            "acc": 8,
+            "spd": 5,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "rival-3",
+          "name": "Rival 3",
+          "type": "滑翔机",
+          "level": "简单",
+          "designer": "Kyle Boyer",
+          "desc": "Rival 3 is an amazing glider that can fly over 150 feet!",
+          "stats": {
+            "acc": 4,
+            "spd": 4,
+            "gld": 9
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "rubicon",
+          "name": "Rubicon",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Will Barron",
+          "desc": "Rubicon isn't that hard to fold and can fly very far!",
+          "stats": {
+            "acc": 7,
+            "spd": 8,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "sapphire",
+          "name": "Sapphire",
+          "type": "喷气机",
+          "level": "进阶",
+          "designer": "Evan Smithson",
+          "desc": "Sapphire is a beautiful jet designed by Evan Smithson.",
+          "stats": {
+            "acc": 5,
+            "spd": 3,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "scorcher",
+          "name": "Scorcher",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Scorcher takes inspiration from the classic dart, but it flies much farther!",
+          "stats": {
+            "acc": 8,
+            "spd": 10,
+            "gld": 3
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "shrike",
+          "name": "Shrike",
+          "type": "混合型",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "Shrike is designed by Kaan Y. and can fly over 100 feet!",
+          "stats": {
+            "acc": 8,
+            "spd": 5,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "silk-shark",
+          "name": "Silk Shark",
+          "type": "喷气机",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Silk Shark features a fin like those found on real sharks!",
+          "stats": {
+            "acc": 8,
+            "spd": 8,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "sky-piercer",
+          "name": "Sky Piercer",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Sky Piercer is an exceptional dart that can fly up to 150 feet!",
+          "stats": {
+            "acc": 8,
+            "spd": 8,
+            "gld": 3
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "sniper",
+          "name": "Sniper",
+          "type": "飞镖",
+          "level": "简单",
+          "designer": "Kyle Boyer",
+          "desc": "Sniper is easy to fold and is extremely accurate!",
+          "stats": {
+            "acc": 9,
+            "spd": 6,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "solar-flare",
+          "name": "Solar Flare",
+          "type": "混合型",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "Solar Flare, designed by Aiden Dominguez, flies up to 80 feet!",
+          "stats": {
+            "acc": 6,
+            "spd": 7,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "space-chaser",
+          "name": "Space Chaser",
+          "type": "混合型",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Space Chaser is unlike any paper airplane you've folded!",
+          "stats": {
+            "acc": 5,
+            "spd": 6,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "sparrow",
+          "name": "Sparrow",
+          "type": "滑翔机",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Sparrow is a bird-like glider that flies well!",
+          "stats": {
+            "acc": 5,
+            "spd": 3,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "spike",
+          "name": "Spike",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "Designed by Ezra Craig, Spike looks amazing and flies well too!",
+          "stats": {
+            "acc": 7,
+            "spd": 6,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "spinner",
+          "name": "Spinner",
+          "type": "特技机",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Spinner does exactly what it's name suggests — it spirals as it flies!",
+          "stats": {
+            "acc": 9,
+            "spd": 6,
+            "gld": 7
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "starshot",
+          "name": "Starshot",
+          "type": "喷气机",
+          "level": "简单",
+          "designer": "Kyle Boyer",
+          "desc": "Starshot looks awesome and flies incredibily far!",
+          "stats": {
+            "acc": 8,
+            "spd": 8,
+            "gld": 3
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "stratus",
+          "name": "Stratus",
+          "type": "混合型",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Stratus features a unique folding sequence and flies up to 80 feet!",
+          "stats": {
+            "acc": 6,
+            "spd": 5,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "strider",
+          "name": "Strider",
+          "type": "混合型",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Strider uses a complex folding sequence to create its awesome fins.",
+          "stats": {
+            "acc": 5,
+            "spd": 6,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "su-27",
+          "name": "SU-27",
+          "type": "喷气机",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "The SU-27 is  based on the Russion fighter, and it flies brilliantly!",
+          "stats": {
+            "acc": 5,
+            "spd": 6,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "su-57",
+          "name": "SU-57",
+          "type": "喷气机",
+          "level": "简单",
+          "designer": "Kyle Boyer",
+          "desc": "SU-57 is somewhere between Easy and Intermediate in difficulty.",
+          "stats": {
+            "acc": 6,
+            "spd": 7,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "the-sienna",
+          "name": "The Sienna",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "Designed by Jago P., The Sienna is an exceptional glider that flies far!",
+          "stats": {
+            "acc": 4,
+            "spd": 4,
+            "gld": 10
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "the-swifter",
+          "name": "The Swifter",
+          "type": "特技机",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "Designed by Jared Ong Hong Hao, The Swifter is a great boomerang!",
+          "stats": {
+            "acc": 8,
+            "spd": 4,
+            "gld": 7
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "the-walloping-cebu",
+          "name": "The Walloping Cebu",
+          "type": "混合型",
+          "level": "进阶",
+          "designer": "Other",
+          "desc": "The Walloping Cebu is designed by Carson Acosta.",
+          "stats": {
+            "acc": 4,
+            "spd": 6,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "trifecta",
+          "name": "Trifecta",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Will Barron",
+          "desc": "Trifecta locks in its 3D shape and can fly over 100 feet (30m)!",
+          "stats": {
+            "acc": 6,
+            "spd": 7,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "unite",
+          "name": "Unite",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Wang Chenghao",
+          "desc": "Unite holds the world record for time aloft at 31.2 seconds!",
+          "stats": {
+            "acc": 4,
+            "spd": 2,
+            "gld": 10
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "valkyrie",
+          "name": "Valkyrie",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "Valkyrie, by Nicholas Cheng, is capable of flying very far!",
+          "stats": {
+            "acc": 3,
+            "spd": 8,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "vanguard",
+          "name": "Vanguard",
+          "type": "喷气机",
+          "level": "简单",
+          "designer": "Evan Smithson",
+          "desc": "Vanguard is the perfect jet. It's easy to fold and flies far!",
+          "stats": {
+            "acc": 7,
+            "spd": 7,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "vapor",
+          "name": "Vapor",
+          "type": "滑翔机",
+          "level": "很简单",
+          "designer": "Kyle Boyer",
+          "desc": "Vapor is one of the easiest planes on this website, and it flies really well!",
+          "stats": {
+            "acc": 5,
+            "spd": 4,
+            "gld": 8
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "vendetta",
+          "name": "Vendetta",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Vendetta is a one-of-a-kind design capable of flying 100 feet!",
+          "stats": {
+            "acc": 5,
+            "spd": 6,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "venom",
+          "name": "Venom",
+          "type": "飞镖",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Venom is an aggressive paper airplane that flies over 100 feet!",
+          "stats": {
+            "acc": 4,
+            "spd": 7,
+            "gld": 3
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "viper",
+          "name": "Viper",
+          "type": "混合型",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Viper can fly well on its own, or with the PowerUp motors!",
+          "stats": {
+            "acc": 5,
+            "spd": 6,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "viper-2",
+          "name": "Viper 2",
+          "type": "飞镖",
+          "level": "简单",
+          "designer": "Other",
+          "desc": "Designed by Aiden Dominguez, Viper flies 100 feet!",
+          "stats": {
+            "acc": 7,
+            "spd": 5,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "wolverine",
+          "name": "Wolverine",
+          "type": "飞镖",
+          "level": "中等",
+          "designer": "Other",
+          "desc": "Wolverine, by Jude, features threatening blades and still flies well!",
+          "stats": {
+            "acc": 3,
+            "spd": 7,
+            "gld": 4
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "x-01-missile",
+          "name": "X-01 Missile",
+          "type": "特技机",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "X-01 Missile spirals as it flies and is ready to take down your next target!",
+          "stats": {
+            "acc": 10,
+            "spd": 10,
+            "gld": 1
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "x-15-redtail",
+          "name": "X-15 RedTail",
+          "type": "滑翔机",
+          "level": "中等",
+          "designer": "Evan Brus",
+          "desc": "X-15 RedTail features a unique shape with its rocket-like engines.",
+          "stats": {
+            "acc": 4,
+            "spd": 3,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "x-2-yanagi",
+          "name": "X-2 Yanagi",
+          "type": "喷气机",
+          "level": "中等",
+          "designer": "Evan Brus",
+          "desc": "X-2 Yanagi features a jet fold and a really interesting shape!",
+          "stats": {
+            "acc": 5,
+            "spd": 6,
+            "gld": 5
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "zenith",
+          "name": "Zenith",
+          "type": "滑翔机",
+          "level": "进阶",
+          "designer": "Kyle Boyer",
+          "desc": "Zenith is an amazing glider that can fly over 100 ft (30m)!",
+          "stats": {
+            "acc": 3,
+            "spd": 3,
+            "gld": 10
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        },
+        {
+          "id": "zugzwang",
+          "name": "Zugzwang",
+          "type": "喷气机",
+          "level": "中等",
+          "designer": "Kyle Boyer",
+          "desc": "Zugzwang is fairly easy to fold and flies way over 100 feet!",
+          "stats": {
+            "acc": 4,
+            "spd": 8,
+            "gld": 6
+          },
+          "thumb": DEFAULT_PLANE_THUMB,
+          "bilibiliUrl": ""
+        }
+      ];
+
+      function renderStatBarsHtml(stats) {
+        const rows = [
+          ['准确', stats.acc],
+          ['速度', stats.spd],
+          ['滑翔', stats.gld]
+        ];
+        return '<div class="catalog-stats">' + rows.map(([label, val]) =>
+          `<div class="catalog-stat-row"><span>${label}</span><div class="catalog-bar-track"><div class="catalog-bar-fill" style="width:${val * 10}%"></div></div><b>${val}</b></div>`
+        ).join('') + '</div>';
+      }
+
+      function renderCatalogItems(filterText = '') {
+        const listEl = document.getElementById('catalog-list-view');
+        if (!listEl) return;
+        const q = filterText.trim().toLowerCase();
+        const filtered = q
+          ? PLANE_CATALOG.filter((item) =>
+              item.name.toLowerCase().includes(q) ||
+              item.type.toLowerCase().includes(q) ||
+              item.level.toLowerCase().includes(q) ||
+              item.designer.toLowerCase().includes(q)
+            )
+          : PLANE_CATALOG;
+        listEl.innerHTML = filtered.map((item) => `
+          <div class="catalog-item" data-plane-id="${item.id}">
+            <div class="catalog-thumb">
+              <img class="catalog-img" src="${item.thumb}" alt="${item.name}">
+            </div>
+            <div class="catalog-info">
+              <div class="catalog-name">${item.name}</div>
+              ${renderStatBarsHtml(item.stats)}
+            </div>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('.catalog-img').forEach((img) => {
+          img.addEventListener('error', () => { img.src = DEFAULT_PLANE_THUMB; });
+        });
+        listEl.querySelectorAll('.catalog-item').forEach((row) => {
+          row.addEventListener('click', () => {
+            const p = PLANE_CATALOG.find((x) => x.id === row.dataset.planeId);
+            if (p) openCatalogDetail(p);
+          });
+        });
+      }
+
+      function openCatalogList() {
+        const listEl = document.getElementById('catalog-list-view');
+        const detailEl = document.getElementById('catalog-detail-view');
+        const backEl = document.getElementById('btn-catalog-back');
+        const titleEl = document.getElementById('catalog-modal-title');
+        const searchEl = document.getElementById('catalog-search');
+        if (!listEl || !detailEl) return;
+        titleEl.textContent = `纸飞机资料（${PLANE_CATALOG.length}）`;
+        backEl.style.display = 'none';
+        detailEl.style.display = 'none';
+        if (searchEl) searchEl.style.display = 'block';
+        listEl.style.display = 'flex';
+        renderCatalogItems(searchEl ? searchEl.value : '');
+      }
+
+      function openCatalogDetail(item) {
+        const listEl = document.getElementById('catalog-list-view');
+        const detailEl = document.getElementById('catalog-detail-view');
+        const backEl = document.getElementById('btn-catalog-back');
+        const titleEl = document.getElementById('catalog-modal-title');
+        const searchEl = document.getElementById('catalog-search');
+        if (!listEl || !detailEl) return;
+        titleEl.textContent = item.name;
+        backEl.style.display = 'inline-flex';
+        if (searchEl) searchEl.style.display = 'none';
+        listEl.style.display = 'none';
+        detailEl.style.display = 'block';
+        detailEl.innerHTML = `
+          <div class="catalog-detail-hero">
+            <div class="catalog-thumb">
+              <img class="catalog-img" src="${item.thumb}" alt="${item.name}">
+            </div>
+            <div class="catalog-info">
+              <div class="catalog-name">${item.name}</div>
+              <div class="catalog-badges">
+                <span class="catalog-badge">${item.type}</span>
+                <span class="catalog-badge">${item.level}</span>
+                <span class="catalog-badge">设计：${item.designer}</span>
+              </div>
+              ${renderStatBarsHtml(item.stats)}
+            </div>
+          </div>
+          <div class="catalog-desc">${item.desc}</div>
+          <div class="modal-actions" style="justify-content:center;">
+            <button class="btn primary" id="btn-catalog-video" style="width:100%;">▶ 视频教程</button>
+          </div>
+        `;
+        detailEl.querySelectorAll('.catalog-img').forEach((img) => {
+          img.addEventListener('error', () => { img.src = DEFAULT_PLANE_THUMB; });
+        });
+        const btnVideo = document.getElementById('btn-catalog-video');
+        if (btnVideo) {
+          btnVideo.addEventListener('click', () => {
+            if (item.bilibiliUrl) {
+              window.open(item.bilibiliUrl, '_blank', 'noopener');
+            } else {
+              showToast('B站视频链接待接入');
+            }
+          });
+        }
+      }
+
+      const catalogSearchEl = document.getElementById('catalog-search');
+      if (catalogSearchEl) {
+        catalogSearchEl.addEventListener('input', () => renderCatalogItems(catalogSearchEl.value));
+      }
+
+      document.getElementById('btn-catalog').addEventListener('click', () => {
+        const searchEl = document.getElementById('catalog-search');
+        if (searchEl) searchEl.value = '';
+        openCatalogList();
+        document.getElementById('modal-catalog').classList.add('open');
+      });
+      document.getElementById('btn-catalog-back').addEventListener('click', openCatalogList);
+      document.getElementById('btn-close-catalog').addEventListener('click', () => {
+        document.getElementById('modal-catalog').classList.remove('open');
+      });
+      document.getElementById('modal-catalog').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-catalog') e.target.classList.remove('open');
+      });
+
+      document.getElementById('btn-help').addEventListener('click', () => {
+        document.getElementById('modal-help').classList.add('open');
+      });
+      document.getElementById('btn-close-help').addEventListener('click', () => {
+        document.getElementById('modal-help').classList.remove('open');
+      });
+      document.getElementById('btn-ok-help').addEventListener('click', () => {
+        document.getElementById('modal-help').classList.remove('open');
+      });
+      document.getElementById('modal-help').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-help') e.target.classList.remove('open');
+      });
+
       document.getElementById('btn-replay').addEventListener('click', () => {
         if (playbackState.active) stopPlayback();
         else openReplayModal();
@@ -4126,6 +6288,49 @@
         }
       });
 
+      const ATLAS_DEMO_FOLD = '#fold=eyJ2IjoxLCJjYW0wIjp7ImRpciI6WzAsMC45NDg5OCwwLjMxNTMyXSwidXAiOlswLDAuMzE1MzIsLTAuOTQ4OThdLCJyIjowLjQ4fSwic25hcDAiOjEsImluaXQiOm51bGwsInN0ZXBzIjpbeyJ0Ijoib3AiLCJhY3QiOiJmb2xkIiwicGlkIjoxLCJjIjpbLTAuMTA1LDAsLTAuMTQ4NV0sInAiOlstMC4wOTUyNCwwLDAuMTQ1MjhdLCJ2biI6WzAsMSwwXSwicyI6MSwidGsiOjAsImNhbSI6eyJkaXIiOlstMC4wMjA3MywwLjk3MTY0LC0wLjIzNTU1XSwidXAiOlstMC45OTk3OCwtMC4wMTkyLDAuMDA4ODFdLCJyIjowLjQ4fX0seyJ0Ijoib3AiLCJhY3QiOiJ1bmZvbGQiLCJwaWQiOjIsImMiOlstMC4xMDUsMCwwLjE0ODVdLCJwIjpbLTAuMDcyMTgsMCwtMC4yMDQzMl0sInZuIjpbMCwxLDBdLCJzIjoxLCJ0ayI6MCwiY2FtIjp7ImRpciI6Wy0wLjAyMDczLDAuOTcxNjQsLTAuMjM1NTVdLCJ1cCI6Wy0wLjk5OTc4LC0wLjAxOTIsMC4wMDg4MV0sInIiOjAuNDh9fSx7InQiOiJvcCIsImFjdCI6ImZvbGQiLCJwaWQiOjIsImMiOlstMC4xMDUsMCwtMC4xNDg1XSwicCI6WzAuMDQzNDEsMCwtMC4wMDI2OV0sInZuIjpbMCwxLDBdLCJzIjoxLCJ0ayI6MCwiY2FtIjp7ImRpciI6WzAuMDI3NTUsMC45OTU5NCwtMC4wODU3Ml0sInVwIjpbLTAuOTk5NjEsMC4wMjcxNSwtMC4wMDU4Ml0sInIiOjAuNDh9fSx7InQiOiJvcCIsImFjdCI6ImZvbGQiLCJwaWQiOjEsImMiOlstMC4xMDUsMCwwLjE0ODVdLCJwIjpbMC4wNDE0NCwwLDAuMDA2NDJdLCJ2biI6WzAsMSwwXSwicyI6MSwidGsiOjAsImNhbSI6eyJkaXIiOlswLjAyNzU1LDAuOTk1OTQsLTAuMDg1NzJdLCJ1cCI6Wy0wLjk5OTYxLDAuMDI3MTUsLTAuMDA1ODJdLCJyIjowLjQ4fX0seyJ0Ijoib3AiLCJhY3QiOiJmb2xkIiwicGlkIjoxLCJjIjpbLTAuMTA1LDAsMC4wMDAwOV0sInAiOlswLjA5ODY5LDAsLTAuMDAxNjRdLCJ2biI6WzAsMSwwXSwicyI6MSwidGsiOjAsImNhbSI6eyJkaXIiOlswLjAyNzU1LDAuOTk1OTQsLTAuMDg1NzJdLCJ1cCI6Wy0wLjk5OTYxLDAuMDI3MTUsLTAuMDA1ODJdLCJyIjowLjQ4fX0seyJ0Ijoib3AiLCJhY3QiOiJmb2xkIiwicGlkIjoxLCJjIjpbMCwwLDBdLCJwIjpbMC4wNDIyOCwwLDAuMDAxMjldLCJ2biI6WzAsMSwwXSwicyI6MSwidGsiOjAsImNhbSI6eyJkaXIiOlswLjAyNzU1LDAuOTk1OTQsLTAuMDg1NzJdLCJ1cCI6Wy0wLjk5OTYxLDAuMDI3MTUsLTAuMDA1ODJdLCJyIjowLjQ4fX0seyJ0Ijoib3AiLCJhY3QiOiJmb2xkIiwicGlkIjo4LCJjIjpbMC4xMDUsMCwwXSwicCI6Wy0wLjAxNzA4LDAsLTAuMDAwMDZdLCJ2biI6WzAsMSwwXSwicyI6MCwidGsiOjAsImNhbSI6eyJkaXIiOlswLjAyNzU1LDAuOTk1OTQsLTAuMDg1NzJdLCJ1cCI6Wy0wLjk5OTYxLDAuMDI3MTUsLTAuMDA1ODJdLCJyIjowLjQ4fX0seyJ0Ijoib3AiLCJhY3QiOiJmb2xkIiwicGlkIjoxNywiYyI6Wy0wLjAxNzA4LDAsLTAuMDAwMDZdLCJwIjpbMC4wNjEyOSwwLDAuMDAwMTFdLCJ2biI6WzAsLTEsMF0sInMiOjAsInRrIjowLCJjYW0iOnsiZGlyIjpbMC4yMjgxNiwtMC45NjI0NCwtMC4xNDcxNl0sInVwIjpbLTAuOTYxMDEsLTAuMjQ2ODcsMC4xMjQ2XSwiciI6MC40OH19LHsidCI6Im9wIiwiYWN0IjoiZm9sZCIsInBpZCI6MTcsImMiOlswLjAyMjAxLDAsMC4wMzkxNl0sInAiOlswLjAyNDIsMCwtMC4wNzY1N10sInZuIjpbMCwtMSwwXSwicyI6MSwidGsiOjAsImNhbSI6eyJkaXIiOlswLjAxNzY0LC0wLjk4NzA5LDAuMTU5MTZdLCJ1cCI6Wy0wLjk5OTc0LC0wLjAxOTY2LC0wLjAxMTE2XSwiciI6MC40OH19LHsidCI6Im9wIiwiYWN0IjoiZm9sZCIsInBpZCI6MzYsImMiOlswLjAyMTgzLDAsLTAuMDM1MTJdLCJwIjpbMC4wMjE4OSwwLDAuMDE2MzNdLCJ2biI6WzAsMSwwXSwicyI6MCwidGsiOjAsImNhbSI6eyJkaXIiOlstMC4wOTMwOCwwLjk4OTY1LDAuMTA5MjJdLCJ1cCI6Wy0wLjk5Mjk5LC0wLjA4NDI1LC0wLjA4MjkxXSwiciI6MC40OH19LHsidCI6Im9wIiwiYWN0IjoiZm9sZCIsInBpZCI6MTgsImMiOlswLjAyMjE5LDAsLTAuMDM5MzVdLCJwIjpbMC4wMjIwMSwwLDAuMDQzMTJdLCJ2biI6WzAsLTEsMF0sInMiOjAsInRrIjowLCJjYW0iOnsiZGlyIjpbLTAuMDg0NywtMC45OTUzOSwwLjA0NTA5XSwidXAiOlstMC45OTYxMSwwLjA4NTY5LDAuMDIwNDldLCJyIjowLjQ4fX0seyJ0Ijoib3AiLCJhY3QiOiJ1bmZvbGQiLCJwaWQiOjUxLCJjIjpbMC4wMjExOSwwLDAuMTEwMjldLCJwIjpbMC4wMjk1NywwLC0wLjAzMzM5XSwidm4iOlswLC0xLDBdLCJzIjoxLCJ0ayI6MCwiY2FtIjp7ImRpciI6WzAuMDc0MzcsLTAuOTkwMDEsMC4xMTk4M10sInVwIjpbLTAuOTk2ODEsLTAuMDcwMzIsMC4wMzc3NF0sInIiOjAuNDh9fSx7InQiOiJvcCIsImFjdCI6InVuZm9sZCIsInBpZCI6NDYsImMiOlswLjAyMTM2LDAsMC4xMDM4OV0sInAiOlstMC4wOTI2NCwwLC0wLjA0NDI4XSwidm4iOlswLDEsMF0sInMiOjEsInRrIjowLCJjYW0iOnsiZGlyIjpbMC42NjI2OSwwLjUyMjgzLDAuNTM2MTldLCJ1cCI6Wy0wLjM5ODk2LC0wLjM1OTQ1LDAuODQzNThdLCJyIjowLjQ4fX0seyJ0Ijoib3AiLCJhY3QiOiJmb2xkIiwicGlkIjo1MSwiYyI6WzAuMDQzMTksLTAuMTQwMzMsLTAuMDA4MTddLCJwIjpbMC4wMzQ5OSwtMC4wOTg2NSwtMC4wMDgxOV0sInZuIjpbMC4wMDIxOSwwLC0xXSwicyI6MSwidGsiOjAsImNhbSI6eyJkaXIiOlstMC43MzU3MSwtMC4wNDkwMSwtMC42NzU1M10sInVwIjpbMC42NzcwOSwtMC4wNzc5MSwtMC43MzE3Nl0sInIiOjAuNDh9fSx7InQiOiJvcCIsImFjdCI6ImZvbGQiLCJwaWQiOjQ2LCJjIjpbMC4wNDI5MywwLjEzNTE1LC0wLjAwOTQyXSwicCI6WzAuMDQ1NTEsMC4wOTcyMSwtMC4wMDk0Ml0sInZuIjpbLTAuMDAxMjYsMCwtMV0sInMiOjEsInRrIjowLCJjYW0iOnsiZGlyIjpbLTAuNzM1NzEsLTAuMDQ5MDEsLTAuNjc1NTNdLCJ1cCI6WzAuNjc3MDksLTAuMDc3OTEsLTAuNzMxNzZdLCJyIjowLjQ4fX0seyJ0Ijoib3AiLCJhY3QiOiJ1bmZvbGQiLCJwaWQiOjY0LCJjIjpbMC4wNDI5NSwwLjA5MTcyLC0wLjAwOTQyXSwicCI6WzAuMDQzNDksMC4xMTEyNSwtMC4wMDk0Ml0sInZuIjpbLTAuMDAxMjYsMCwtMV0sInMiOjEsInRrIjowLCJjYW0iOnsiZGlyIjpbLTAuNzM1NzEsLTAuMDQ5MDEsLTAuNjc1NTNdLCJ1cCI6WzAuNjc3MDksLTAuMDc3OTEsLTAuNzMxNzZdLCJyIjowLjQ4fX0seyJ0Ijoib3AiLCJhY3QiOiJ1bmZvbGQiLCJwaWQiOjYxLCJjIjpbMC4wNDMyNCwtMC4wOTY4MSwtMC4wMDgxN10sInAiOlswLjA1MzAxLC0wLjExNTk2LC0wLjAwODE1XSwidm4iOlswLjAwMjE5LDAsLTFdLCJzIjoxLCJ0ayI6MCwiY2FtIjp7ImRpciI6Wy0wLjczNTcxLC0wLjA0OTAxLC0wLjY3NTUzXSwidXAiOlswLjY3NzA5LC0wLjA3NzkxLC0wLjczMTc2XSwiciI6MC40OH19XSwiY2FtRW5kIjp7ImRpciI6Wy0wLjcxNzg5LDAuMzYxNTgsLTAuNTk0ODldLCJ1cCI6WzAuNTEzMDgsLTAuMzAyNzUsLTAuODAzMTddLCJyIjowLjQ4fX0';
+
+      function showHomeScreen() {
+        if (playbackState.active) stopPlayback();
+        if (recordState.active) {
+          recordState.active = false;
+          updateRecordUI();
+        }
+        if (gameMode !== 'origami') exitFlightMode();
+        const hs = document.getElementById('home-screen');
+        if (hs) hs.classList.remove('hidden');
+      }
+
+      function enterOrigamiGame() {
+        const hs = document.getElementById('home-screen');
+        if (hs) hs.classList.add('hidden');
+        updateOrigamiCamera();
+      }
+
+      document.getElementById('btn-home-start').addEventListener('click', () => {
+        enterOrigamiGame();
+      });
+
+      document.getElementById('btn-home-demo').addEventListener('click', () => {
+        enterOrigamiGame();
+        if (loadSharedRecording(ATLAS_DEMO_FOLD)) {
+          startPlayback();
+        }
+      });
+
+      document.getElementById('btn-home-about').addEventListener('click', () => {
+        document.getElementById('modal-home-about').classList.add('open');
+      });
+      document.getElementById('btn-close-about').addEventListener('click', () => {
+        document.getElementById('modal-home-about').classList.remove('open');
+      });
+      document.getElementById('btn-ok-about').addEventListener('click', () => {
+        document.getElementById('modal-home-about').classList.remove('open');
+      });
+      document.getElementById('modal-home-about').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-home-about') e.target.classList.remove('open');
+      });
+
       // Boot
       window.onload = () => {
         if (!loadFromLocalStorage()) {
@@ -4133,6 +6338,7 @@
         }
         const initFoldParam = (window.location && (window.location.hash || window.location.search)) || '';
         if (initFoldParam.includes('fold=') && loadSharedRecording(initFoldParam)) {
+          enterOrigamiGame();
           showToast('已加载分享的折法，点击「▶ 回放」观看');
         }
         rebuildPaperMeshes();
