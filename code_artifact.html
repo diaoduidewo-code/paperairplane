@@ -46,7 +46,14 @@
     }
 
     /* HUD Layer */
+    .hud-layer.hidden-off {
+      opacity: 0;
+      transform: translateY(-28px);
+      pointer-events: none !important;
+    }
+
     .hud-layer {
+      transition: opacity 0.28s ease, transform 0.32s ease;
       position: fixed;
       inset: 0;
       z-index: 10;
@@ -878,6 +885,92 @@
       background: rgba(150, 122, 84, 0.16);
       color: var(--text-sub);
     }
+
+    /* Catapult Launch HUD */
+    .catapult-hud {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 24;
+      width: min(420px, calc(100vw - 24px));
+      background: var(--bg-card);
+      border: 2px solid var(--border-card);
+      border-radius: 20px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .catapult-hud.visible {
+      display: flex;
+    }
+
+    .catapult-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .catapult-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      min-width: 72px;
+    }
+
+    .catapult-val {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      min-width: 52px;
+      text-align: right;
+    }
+
+    .catapult-range {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .catapult-vert-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 6px 10px;
+      background: rgba(255, 250, 240, 0.72);
+      border-radius: 12px;
+      min-width: 78px;
+    }
+
+    .catapult-vert-slider {
+      writing-mode: bt-lr;
+      -webkit-appearance: slider-vertical;
+      appearance: slider-vertical;
+      width: 22px;
+      height: 86px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .catapult-aero-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: #fffdf8;
+      border: 1px solid rgba(150, 122, 84, 0.25);
+      border-radius: 10px;
+      padding: 6px 10px;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -923,6 +1016,7 @@
         <div class="more-wrap">
           <button class="btn" id="btn-more">更多 ▾</button>
           <div class="more-menu" id="more-menu">
+            <button class="btn primary" id="btn-fly">🚀 试飞</button>
             <button class="btn" id="btn-tuck">插袋 关</button>
             <button class="btn" id="btn-squash">压平 关</button>
             <button class="btn" id="btn-record" title="录制折纸过程与视角">● 录制</button>
@@ -944,15 +1038,60 @@
     <span id="fold-pill-text">180°</span>
   </div>
 
+  <!-- Catapult Launch Control HUD -->
+  <div class="catapult-hud" id="catapult-hud" style="width:min(320px, calc(100vw - 24px));padding:12px 14px;">
+    <!-- Stage 1 & 2: minimal action bar only (clamp moved directly by mouse/touch) -->
+    <div id="catapult-stage-move" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="catapult-row">
+        <span style="font-size:13px;font-weight:800;color:var(--text-main);" id="catapult-move-tip">拖动屏幕移动夹手位置</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn" id="btn-catapult-scene" style="height:28px;padding:0 9px;font-size:11.5px;">🎨 场景：暖木实验室</button>
+          <button class="btn" id="btn-catapult-exit" style="height:28px;padding:0 10px;font-size:12px;">返回</button>
+        </div>
+      </div>
+      <div class="catapult-row">
+        <button class="btn" id="btn-move-prev" style="display:none;flex:0.8;height:36px;font-size:12px;justify-content:center;">← 上一步</button>
+        <button class="btn primary" id="btn-move-next" style="flex:1.4;height:36px;font-size:13px;justify-content:center;">下一步 →</button>
+      </div>
+    </div>
+
+    <!-- Stage 3: Single release-angle slider box -->
+    <div id="catapult-stage-aim" style="display:none;flex-direction:column;gap:10px;">
+      <div class="catapult-row">
+        <span style="font-size:13px;font-weight:800;color:var(--text-main);">选择松手位置</span>
+        <button class="btn" id="btn-aim-prev" style="height:28px;padding:0 10px;font-size:12px;">← 上一步</button>
+      </div>
+      <div class="catapult-row" style="justify-content:center;gap:14px;">
+        <div class="catapult-vert-wrap" style="flex-direction:column;min-width:110px;">
+          <span style="font-size:10.5px;font-weight:800;color:var(--text-sub);">90° (最上)</span>
+          <input class="catapult-vert-slider" id="inp-release-deg" type="range" min="0" max="90" step="5" value="65" orient="vertical" />
+          <span style="font-size:10.5px;font-weight:800;color:var(--text-sub);">0° (最下)</span>
+          <span class="catapult-val" id="val-release-deg" style="min-width:auto;font-size:12.5px;">松手 65°</span>
+        </div>
+      </div>
+      <button class="btn primary" id="btn-step3-launch" style="width:100%;height:38px;font-size:14px;justify-content:center;">开始发射</button>
+    </div>
+
+    <!-- Post-launch minimal floating bar -->
+    <div id="catapult-stage-done" style="display:none;flex-direction:row;gap:8px;">
+      <button class="btn" id="btn-launch-exit" style="flex:1;height:36px;font-size:13px;justify-content:center;">返回折纸</button>
+      <button class="btn primary" id="btn-launch-retry" style="flex:1.2;height:36px;font-size:13px;justify-content:center;">再试一次</button>
+    </div>
+  </div>
+
   <!-- Flight Telemetry HUD -->
   <div class="flight-hud" id="flight-hud">
     <div class="flight-stat">
       <span class="flight-stat-val" id="fly-dist">0.0 m</span>
-      <span class="flight-stat-label">飞行距离</span>
+      <span class="flight-stat-label">距离</span>
     </div>
     <div class="flight-stat">
-      <span class="flight-stat-val" id="fly-alt">1.6 m</span>
-      <span class="flight-stat-label">当前高度</span>
+      <span class="flight-stat-val" id="fly-alt">1.5 m</span>
+      <span class="flight-stat-label">高度</span>
+    </div>
+    <div class="flight-stat">
+      <span class="flight-stat-val" id="fly-time">0.0 s</span>
+      <span class="flight-stat-label">时间</span>
     </div>
     <div class="flight-stat">
       <span class="flight-stat-val" id="fly-spd">0.0 m/s</span>
@@ -974,17 +1113,30 @@
         <div class="settlement-dist" id="settle-dist">0.0 m</div>
         <div class="settlement-sub" id="settle-record-note">本次有效飞行距离</div>
       </div>
-      <div class="settlement-grid">
+      <div class="settlement-grid" style="grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="settlement-box">
+          <div class="settlement-box-val" id="settle-max-alt">0.0 m</div>
+          <div class="settlement-box-lbl">最大高度</div>
+        </div>
+        <div class="settlement-box">
+          <div class="settlement-box-val" id="settle-duration">0.0 s</div>
+          <div class="settlement-box-lbl">持续时间</div>
+        </div>
+        <div class="settlement-box">
+          <div class="settlement-box-val" id="settle-max-spd">0.0 m/s</div>
+          <div class="settlement-box-lbl">最高速度</div>
+        </div>
         <div class="settlement-box">
           <div class="settlement-box-val" id="settle-best">0.0 m</div>
           <div class="settlement-box-lbl">个人最佳</div>
         </div>
-        <div class="settlement-box">
-          <div class="settlement-box-val" id="settle-rank">#--</div>
-          <div class="settlement-box-lbl">全球排名</div>
-        </div>
       </div>
+      <div style="text-align:center;font-size:12px;color:var(--text-sub);font-weight:700;margin-bottom:14px;">
+        预估排行：<span id="settle-rank" style="color:var(--accent);">#--</span>
+      </div>
+      <button class="btn" id="btn-settle-scene" style="width:100%;margin-bottom:8px;justify-content:center;">🎨 场景：暖木实验室</button>
       <div class="modal-actions">
+        <button class="btn" id="btn-fly-again">再飞一次</button>
         <button class="btn" id="btn-continue-fold">继续修整</button>
         <button class="btn primary" id="btn-new-paper">换一张新纸</button>
       </div>
@@ -1112,7 +1264,7 @@
       const A4_H = 0.297;
       const LAYER_GAP = 0.00005;
       const CREASE_LIFT = 0.00003;
-      const MIN_POLY_AREA = 0.00004;
+      const MIN_POLY_AREA = 0.000008;
       const STORAGE_KEY = 'paper_airplane_sim_save_v2';
 
       const COLORS = {
@@ -1344,45 +1496,142 @@
       flightEnvGroup.visible = false;
       scene.add(flightEnvGroup);
 
-      // Build Flight Environment (Ground + Distance Markers)
-      function buildFlightEnvironment() {
-        const groundGeo = new THREE.PlaneGeometry(240, 240);
-        const groundMat = new THREE.MeshStandardMaterial({
-          color: 0xd9c29e,
-          roughness: 0.95,
-          metalness: 0.0
-        });
-        const ground = new THREE.Mesh(groundGeo, groundMat);
+      // Extensible Flight Scenes Framework (Ground at -1.95m = overhead hand-throw height)
+      const LAUNCH_HEIGHT = 1.95;
+      const FLIGHT_SCENES = [
+        {
+          id: 'studio',
+          name: '暖木实验室',
+          skyBg: 'radial-gradient(circle at 50% 45%, #462d1a 0%, #2d1b0e 65%, #1e1108 100%)',
+          groundColor: 0x332012,
+          stripColor: 0x4b311d,
+          tickMajorColor: 0xe3a869,
+          tickMinorColor: 0x7d5839,
+          wind: { x: 0, y: 0, z: 0 },
+          buildProps(group) {
+            for (let d = 5; d <= 60; d += 5) {
+              const postGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.35, 8);
+              const postMat = new THREE.MeshStandardMaterial({ color: 0x8a6240, roughness: 0.8 });
+              const postL = new THREE.Mesh(postGeo, postMat);
+              postL.position.set(-2.2, 0.175, -d);
+              const postR = postL.clone();
+              postR.position.x = 2.2;
+              group.add(postL, postR);
+            }
+          }
+        },
+        {
+          id: 'gym',
+          name: '校园体育馆',
+          skyBg: 'linear-gradient(180deg, #dce6f0 0%, #c8d6e3 68%, #b2c1cf 100%)',
+          groundColor: 0xc9965b,
+          stripColor: 0xd8a86e,
+          tickMajorColor: 0xffffff,
+          tickMinorColor: 0xa6743c,
+          wind: { x: 0, y: 0, z: 0 },
+          buildProps(group) {
+            const coneGeo = new THREE.ConeGeometry(0.09, 0.28, 12);
+            const coneMat = new THREE.MeshStandardMaterial({ color: 0xe05d3a, roughness: 0.5 });
+            for (let d = 10; d <= 80; d += 10) {
+              const cL = new THREE.Mesh(coneGeo, coneMat);
+              cL.position.set(-2.3, 0.14, -d);
+              const cR = cL.clone();
+              cR.position.x = 2.3;
+              group.add(cL, cR);
+            }
+          }
+        },
+        {
+          id: 'meadow',
+          name: '晴空草地',
+          skyBg: 'linear-gradient(180deg, #8ec9f5 0%, #d8eefc 65%, #bfe3b4 100%)',
+          groundColor: 0x669e4f,
+          stripColor: 0x7cb363,
+          tickMajorColor: 0xfff8e6,
+          tickMinorColor: 0x4f803b,
+          wind: { x: 0.35, y: 0, z: -0.15 },
+          buildProps(group) {
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b472b, roughness: 0.9 });
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x457d39, roughness: 0.85 });
+            for (let d = 12; d <= 96; d += 14) {
+              for (const side of [-1, 1]) {
+                const x = side * (4.5 + (d % 3) * 1.2);
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 1.1, 8), trunkMat);
+                trunk.position.set(x, 0.55, -d);
+                const crown = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.8, 10), leafMat);
+                crown.position.set(x, 1.8, -d);
+                group.add(trunk, crown);
+              }
+            }
+          }
+        }
+      ];
+      let currentSceneIdx = 0;
+
+      function getActiveFlightScene() {
+        return FLIGHT_SCENES[currentSceneIdx] || FLIGHT_SCENES[0];
+      }
+
+      function buildFlightEnvironment(sceneDef = getActiveFlightScene()) {
+        while (flightEnvGroup.children.length > 0) {
+          flightEnvGroup.remove(flightEnvGroup.children[0]);
+        }
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(240, 240),
+          new THREE.MeshStandardMaterial({ color: sceneDef.groundColor, roughness: 0.95, metalness: 0.0 })
+        );
         ground.rotation.x = -Math.PI / 2;
         ground.position.y = 0;
         ground.receiveShadow = true;
         flightEnvGroup.add(ground);
 
-        // Runway strip
-        const stripGeo = new THREE.PlaneGeometry(4, 160);
-        const stripMat = new THREE.MeshStandardMaterial({
-          color: 0xcab089,
-          roughness: 0.95
-        });
-        const strip = new THREE.Mesh(stripGeo, stripMat);
+        const strip = new THREE.Mesh(
+          new THREE.PlaneGeometry(4, 160),
+          new THREE.MeshStandardMaterial({ color: sceneDef.stripColor, roughness: 0.95 })
+        );
         strip.rotation.x = -Math.PI / 2;
         strip.position.set(0, 0.004, -70);
         flightEnvGroup.add(strip);
 
-        // Distance ticks every 5m
-        for (let d = 5; d <= 120; d += 5) {
+        for (let d = 2; d <= 100; d += 2) {
           const isMajor = d % 10 === 0;
-          const lineGeo = new THREE.PlaneGeometry(isMajor ? 3.4 : 1.8, 0.08);
-          const lineMat = new THREE.MeshBasicMaterial({
-            color: isMajor ? 0xcf6a4d : 0x9a7143,
-            transparent: true,
-            opacity: isMajor ? 0.75 : 0.45
-          });
-          const tick = new THREE.Mesh(lineGeo, lineMat);
+          const isMid = d % 5 === 0;
+          if (d > 20 && !isMid) continue;
+          const tick = new THREE.Mesh(
+            new THREE.PlaneGeometry(isMajor ? 3.4 : (isMid ? 2.0 : 1.0), isMajor ? 0.09 : 0.05),
+            new THREE.MeshBasicMaterial({
+              color: isMajor ? sceneDef.tickMajorColor : sceneDef.tickMinorColor,
+              transparent: true,
+              opacity: isMajor ? 0.8 : 0.45
+            })
+          );
           tick.rotation.x = -Math.PI / 2;
           tick.position.set(0, 0.008, -d);
           flightEnvGroup.add(tick);
         }
+
+        if (typeof sceneDef.buildProps === 'function') {
+          sceneDef.buildProps(flightEnvGroup);
+        }
+      }
+
+      function applyFlightScene(idx) {
+        currentSceneIdx = ((idx % FLIGHT_SCENES.length) + FLIGHT_SCENES.length) % FLIGHT_SCENES.length;
+        const sc = getActiveFlightScene();
+        buildFlightEnvironment(sc);
+        if (gameMode === 'catapult' || gameMode === 'flying' || gameMode === 'settled') {
+          document.body.style.background = sc.skyBg;
+        }
+        const lbl = `🎨 场景：${sc.name}`;
+        const btn1 = document.getElementById('btn-catapult-scene');
+        const btn2 = document.getElementById('btn-settle-scene');
+        if (btn1) btn1.textContent = lbl;
+        if (btn2) btn2.textContent = lbl;
+      }
+
+      function cycleFlightScene() {
+        applyFlightScene(currentSceneIdx + 1);
+        showToast(`已切换场景：${getActiveFlightScene().name}`);
       }
       buildFlightEnvironment();
 
@@ -3304,7 +3553,7 @@
             const posArea = computePolyArea(pos);
             const negArea = computePolyArea(neg);
             const oldDepth = p.layerIndex * facingSign;
-            const areaEps = p.id === orig.id ? MIN_POLY_AREA : 1e-7;
+            const areaEps = 1e-7;
 
             if (negArea < areaEps) {
               // Completely on stationary side
@@ -3525,6 +3774,16 @@
       const dom = renderer.domElement;
 
       dom.addEventListener('pointerdown', (e) => {
+        if (gameMode === 'catapult') {
+          if (catapultState.phase === 'clamp-xy' || catapultState.phase === 'clamp-z' || catapultState.phase === 'pull-drag') {
+            catapultState.dragging = true;
+            catapultState.dragStartY = e.clientY;
+            dragState.lastScreen.set(e.clientX, e.clientY);
+            if (catapultState.phase === 'pull-drag') catapultState.pullPeakRad = 0;
+            dom.setPointerCapture(e.pointerId);
+          }
+          return;
+        }
         if (gameMode !== 'origami' || playbackState.active) return;
         ensureAudio();
         touchState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -3595,6 +3854,30 @@
       });
 
       dom.addEventListener('pointermove', (e) => {
+        if (gameMode === 'catapult' && catapultState.dragging) {
+          const dx = e.clientX - dragState.lastScreen.x;
+          const dy = e.clientY - dragState.lastScreen.y;
+          dragState.lastScreen.set(e.clientX, e.clientY);
+          const scale = catapultState.baseRadius * 0.0016;
+          if (catapultState.phase === 'clamp-xy') {
+            catapultState.clampX = Math.max(-0.10, Math.min(0.10, catapultState.clampX + dx * scale));
+            const maxY = getClampCeilingY(catapultState.clampX, catapultState.clampZ);
+            catapultState.clampY = Math.max(-0.08, Math.min(maxY, catapultState.clampY - dy * scale));
+            updateCatapultVisuals();
+          } else if (catapultState.phase === 'clamp-z') {
+            catapultState.clampZ = Math.max(-0.14, Math.min(0.14, catapultState.clampZ + dx * scale));
+            const maxY = getClampCeilingY(catapultState.clampX, catapultState.clampZ);
+            catapultState.clampY = Math.max(-0.08, Math.min(maxY, catapultState.clampY - dy * scale));
+            updateCatapultVisuals();
+          } else if (catapultState.phase === 'pull-drag') {
+            const totalDownPx = Math.max(0, e.clientY - catapultState.dragStartY);
+            const pullRad = Math.min(Math.PI * 0.5, (totalDownPx / 180) * (Math.PI * 0.5));
+            catapultState.armAngle = pullRad;
+            catapultState.pullPeakRad = Math.max(catapultState.pullPeakRad, pullRad);
+            updateCatapultVisuals();
+          }
+          return;
+        }
         if (gameMode !== 'origami') return;
 
         if (touchState.pointers.has(e.pointerId)) {
@@ -3668,6 +3951,21 @@
       });
 
       function endPointer(e) {
+        if (gameMode === 'catapult') {
+          if (catapultState.dragging) {
+            catapultState.dragging = false;
+            try { dom.releasePointerCapture(e.pointerId); } catch (_) {}
+            if (catapultState.phase === 'pull-drag') {
+              if (catapultState.pullPeakRad > 0.18) {
+                catapultState.phase = 'swinging';
+              } else {
+                catapultState.armAngle = 0;
+                updateCatapultVisuals();
+              }
+            }
+          }
+          return;
+        }
         touchState.pointers.delete(e.pointerId);
         if (!dragState.active) return;
 
@@ -3716,141 +4014,658 @@
       // =========================================================
       // 11. Test Flight Physics & Chase Camera
       // =========================================================
+      // Catapult Rig & 6-Metric Aero + RK4 Flight Engine
+      const catapultGroup = new THREE.Group();
+      catapultGroup.visible = false;
+      scene.add(catapultGroup);
+
+      const catMetalMat = new THREE.MeshStandardMaterial({ color: 0x8f9aa6, metalness: 0.45, roughness: 0.38 });
+      const catClampMat = new THREE.MeshStandardMaterial({ color: 0xcf6a4d, roughness: 0.42, emissive: 0x000000 });
+
+      const catArmPivot = new THREE.Group();
+      catapultGroup.add(catArmPivot);
+
+      const catArmRod = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.007, 0.10, 12), catMetalMat);
+      catArmRod.position.set(0, 0.05, 0);
+      catArmPivot.add(catArmRod);
+
+      const catWrist = new THREE.Mesh(new THREE.SphereGeometry(0.010, 12, 10), catMetalMat);
+      catWrist.position.set(0, 0.10, 0);
+      catArmPivot.add(catWrist);
+
+      const catClampHub = new THREE.Group();
+      catClampHub.position.set(0, 0.10, 0);
+      catArmPivot.add(catClampHub);
+
+      function buildPincerJaw(sideSign) {
+        const jaw = new THREE.Group();
+        const lowerBar = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, 0.028, 8), catClampMat);
+        lowerBar.position.set(sideSign * 0.011, 0.010, 0);
+        lowerBar.rotation.z = -sideSign * 0.68;
+        const upperBar = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0028, 0.026, 8), catClampMat);
+        upperBar.position.set(sideSign * 0.012, 0.030, 0);
+        upperBar.rotation.z = sideSign * 0.68;
+        jaw.add(lowerBar, upperBar);
+        return jaw;
+      }
+      const catJawL = buildPincerJaw(-1);
+      const catJawR = buildPincerJaw(1);
+      catClampHub.add(catJawL, catJawR);
+
+      const releaseLineGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 0.12, -0.22)
+      ]);
+      const releaseLineMat = new THREE.LineDashedMaterial({ color: 0xf4a261, dashSize: 0.022, gapSize: 0.015 });
+      const releasePreviewLine = new THREE.Line(releaseLineGeo, releaseLineMat);
+      releasePreviewLine.visible = false;
+      scene.add(releasePreviewLine);
+
+      const catapultState = {
+        phase: 'clamp-xy', // 'clamp-xy' | 'clamp-z' | 'aim' | 'pull-drag' | 'swinging' | 'launched'
+        baseQ: new THREE.Quaternion(),
+        baseTarget: new THREE.Vector3(),
+        baseCamPos: new THREE.Vector3(),
+        baseCamUp: new THREE.Vector3(0, 1, 0),
+        baseRadius: 0.52,
+        clampX: 0,
+        clampY: 0,
+        clampZ: 0,
+        extendT: 0,
+        stageYaw: 0,
+        targetStageYaw: 0,
+        releaseDeg: 65,
+        armAngle: 0,
+        armLength: 0.138,
+        pivotBackZ: 0,
+        jawOpen: 0.45,
+        targetJawOpen: 0.45,
+        aimPauseTimer: 0,
+        aimGraspChecked: false,
+        dragging: false,
+        dragStartY: 0,
+        pullPeakRad: 0,
+        launchTimer: 0,
+        launchPos: new THREE.Vector3(),
+        launchVel: new THREE.Vector3(),
+        launchPitch: 0
+      };
+
       const flight = {
         pos: new THREE.Vector3(),
         vel: new THREE.Vector3(),
         pitch: 0,
+        pitchRate: 0,
         roll: 0,
         yaw: 0,
         camLook: new THREE.Vector3(),
         aero: null,
-        maxDist: 0
+        maxDist: 0,
+        maxAlt: 0,
+        duration: 0,
+        maxSpeed: 0
       };
 
-      function startFlightMode() {
-        if (gameMode !== 'origami') return;
-        const aero = computeAerodynamics();
-        if (aero.layers < 2) {
+      function getCatapultAlignQuaternion(customQ) {
+        return (customQ || catapultState.baseQ).clone();
+      }
+
+      function extractFlightAerodynamics(customQ) {
+        const alignQ = (customQ || catapultState.baseQ.clone().invert());
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        let totalPaperArea = 0, sumZArea = 0, leftArea = 0, rightArea = 0, verticalStabArea = 0;
+        const projHorizFaces = [], rawFaces = [];
+        for (const p of pieces) {
+          const verts = p.vertices.map((v) => v.clone().applyQuaternion(alignQ));
+          const n = p.normal.clone().applyQuaternion(alignQ).normalize();
+          const area = computePolyArea(verts);
+          const cent = computePolyCentroid(verts);
+          totalPaperArea += area;
+          sumZArea += cent.z * area;
+          verticalStabArea += area * Math.abs(n.x);
+          for (const v of verts) {
+            if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
+            if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y;
+            if (v.z < minZ) minZ = v.z; if (v.z > maxZ) maxZ = v.z;
+          }
+          rawFaces.push({ verts, n, area, cent });
+          if (Math.abs(n.y) > 0.25 && area > 1e-6) projHorizFaces.push({ verts });
+        }
+        // Find fuselage keel X centerline (weighted by vertical fin faces |n.x| > 0.55, fallback to CG X)
+        let keelXSum = 0, keelAreaSum = 0, cgXSum = 0;
+        for (const rf of rawFaces) {
+          cgXSum += rf.cent.x * rf.area;
+          if (Math.abs(rf.n.x) > 0.55) {
+            keelXSum += rf.cent.x * rf.area;
+            keelAreaSum += rf.area;
+          }
+        }
+        const centerX = keelAreaSum > 1e-5 ? (keelXSum / keelAreaSum) : (totalPaperArea > 0 ? cgXSum / totalPaperArea : 0);
+        let rollMoment = 0;
+        for (const rf of rawFaces) {
+          const relX = rf.cent.x - centerX;
+          if (relX < -0.003) leftArea += rf.area;
+          else if (relX > 0.003) rightArea += rf.area;
+          // Longer/wider wing creates larger lifting lever arm -> rolls toward the shorter/heavier side
+          rollMoment += relX * rf.area * Math.abs(rf.n.y);
+        }
+        const span = Math.max(0.02, maxX - minX);
+        const chord = Math.max(0.04, maxZ - minZ);
+        const gridN = 24;
+        let hitCells = 0, cpZSum = 0;
+        const cellW = span / gridN, cellL = chord / gridN, cellArea = cellW * cellL;
+        for (let ix = 0; ix < gridN; ix++) {
+          const x = minX + (ix + 0.5) * cellW;
+          for (let iz = 0; iz < gridN; iz++) {
+            const z = minZ + (iz + 0.5) * cellL;
+            for (const f of projHorizFaces) {
+              let inside = false;
+              const vs = f.verts;
+              for (let a = 0, b = vs.length - 1; a < vs.length; b = a++) {
+                const xi = vs[a].x, zi = vs[a].z, xj = vs[b].x, zj = vs[b].z;
+                if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi)) inside = !inside;
+              }
+              if (inside) { hitCells++; cpZSum += z; break; }
+            }
+          }
+        }
+        const wingArea = Math.max(0.0025, hitCells * cellArea);
+        const aspectRatio = Math.max(0.35, Math.min(6.0, (span * span) / wingArea));
+        const midZ = (minZ + maxZ) * 0.5;
+        const cgZ = totalPaperArea > 0 ? sumZArea / totalPaperArea : midZ;
+        const cpZ = hitCells > 0 ? cpZSum / hitCells : midZ;
+        const staticMargin = Math.max(-0.25, Math.min(0.45, (cpZ - cgZ) / chord));
+        const rigidity = Math.min(1, foldEdges.length / 6);
+        const fineness = Math.min(1, chord / Math.max(0.04, span));
+        const cd0 = Math.max(0.013, 0.022 - fineness * 0.006 - Math.min(0.005, aspectRatio * 0.0015) + (1 - rigidity) * 0.26);
+        const areaBias = totalPaperArea > 0 ? (rightArea - leftArea) / totalPaperArea : 0;
+        const leverBias = (wingArea * span) > 1e-6 ? (rollMoment / (wingArea * span)) : 0;
+        const lateralBias = areaBias * 0.45 + leverBias * 2.2;
+        const vertDamping = Math.min(1.5, 0.25 + (verticalStabArea / (A4_W * A4_H)) * 4.5);
+        return { mass: 0.005, wingArea, span, chord, aspectRatio, staticMargin, rigidity, cd0, lateralBias, vertDamping };
+      }
+
+      function pointInPoly2D_XZ(px, pz, verts) {
+        let inside = false;
+        for (let a = 0, b = verts.length - 1; a < verts.length; b = a++) {
+          const xi = verts[a].x, zi = verts[a].z;
+          const xj = verts[b].x, zj = verts[b].z;
+          if (((zi > pz) !== (zj > pz)) && (px < (xj - xi) * (pz - zi) / ((zj - zi) || 1e-9) + xi)) {
+            inside = !inside;
+          }
+        }
+        return inside;
+      }
+
+      function getClampCeilingY(cx, cz) {
+        // Compute max allowed clampY at (cx, cz) so clamp jaws never pass upward through the airplane
+        const invQ = catapultState.baseQ.clone().invert();
+        const sampleOffsets = [
+          [0, 0], [-0.006, 0], [0.006, 0], [0, -0.007], [0, 0.007]
+        ];
+        let ceilingY = Infinity;
+        for (const p of pieces) {
+          const n = p.normal.clone().applyQuaternion(invQ).normalize();
+          // Wings / horizontal or sloped surfaces block upward movement (thin vertical keel fits between jaws)
+          if (Math.abs(n.y) < 0.32) continue;
+          const verts = p.vertices.map((v) => v.clone().applyQuaternion(invQ));
+          const d = n.dot(verts[0]);
+          for (const [ox, oz] of sampleOffsets) {
+            const sx = cx + ox, sz = cz + oz;
+            if (pointInPoly2D_XZ(sx, sz, verts)) {
+              const hitY = (d - n.x * sx - n.z * sz) / n.y;
+              if (hitY < ceilingY) ceilingY = hitY;
+            }
+          }
+        }
+        if (!isFinite(ceilingY)) return 0.08;
+        // Stop right when jaw tips touch the underside (allow tiny +0.003m contact margin)
+        return Math.min(0.08, ceilingY + 0.003);
+      }
+
+      function checkClampGrasp() {
+        const invQ = catapultState.baseQ.clone().invert();
+        const cx = catapultState.clampX;
+        const cy = catapultState.clampY;
+        const cz = catapultState.clampZ;
+        // Pinch contact zone around closed jaw tips (top tip ~ cy, lower jaw ~ cy - 0.036)
+        const minX = cx - 0.015, maxX = cx + 0.015;
+        const minY = cy - 0.038, maxY = cy + 0.008;
+        const minZ = cz - 0.016, maxZ = cz + 0.016;
+        const pinchCenter = new THREE.Vector3(cx, cy - 0.012, cz);
+
+        for (const p of pieces) {
+          const verts = p.vertices.map((v) => v.clone().applyQuaternion(invQ));
+          const n = p.normal.clone().applyQuaternion(invQ).normalize();
+          // 1. Direct distance from pinch center to polygon
+          const planeDist = Math.abs(new THREE.Vector3().subVectors(pinchCenter, verts[0]).dot(n));
+          const inPlaneDist = distPointToPoly3D(pinchCenter, verts, n);
+          if (Math.hypot(planeDist, inPlaneDist) < 0.022) return true;
+          // 2. Any vertex or midpoint inside the pinch box
+          for (let i = 0; i < verts.length; i++) {
+            const v = verts[i];
+            if (v.x >= minX && v.x <= maxX && v.y >= minY && v.y <= maxY && v.z >= minZ && v.z <= maxZ) {
+              return true;
+            }
+            const vNext = verts[(i + 1) % verts.length];
+            const mid = new THREE.Vector3().addVectors(v, vNext).multiplyScalar(0.5);
+            if (mid.x >= minX && mid.x <= maxX && mid.y >= minY && mid.y <= maxY && mid.z >= minZ && mid.z <= maxZ) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function updateCatapultVisuals() {
+        if (gameMode !== 'catapult') return;
+        const armL = catapultState.armLength;
+        const extendYOffset = (1 - catapultState.extendT) * -0.22;
+        const stageQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), catapultState.stageYaw);
+        const frameQ = catapultState.baseQ.clone().multiply(stageQ);
+
+        const pivotLocal = new THREE.Vector3(
+          catapultState.clampX,
+          catapultState.clampY - armL + extendYOffset,
+          catapultState.clampZ + catapultState.pivotBackZ
+        );
+        const armTilt0 = Math.atan2(catapultState.pivotBackZ, armL);
+        const totalArmRotX = armTilt0 + catapultState.armAngle;
+
+        catapultGroup.position.copy(catapultState.baseTarget);
+        catapultGroup.quaternion.copy(frameQ);
+        catArmPivot.position.copy(pivotLocal);
+        catArmPivot.rotation.x = totalArmRotX;
+
+        catJawL.position.x = 0;
+        catJawR.position.x = 0;
+        catJawL.rotation.z = catapultState.jawOpen * 0.34;
+        catJawR.rotation.z = -catapultState.jawOpen * 0.34;
+
+        catClampMat.emissive.setHex(catapultState.phase === 'pull-drag' ? 0x552211 : 0x000000);
+
+        if (catapultState.phase === 'pull-drag' || catapultState.phase === 'swinging') {
+          const relPlaneFromPivot = new THREE.Vector3().subVectors(new THREE.Vector3(0, 0, 0), pivotLocal);
+          const rotatedRel = relPlaneFromPivot.clone().applyAxisAngle(new THREE.Vector3(1, 0, 0), catapultState.armAngle);
+          const planeWorldPos = catapultState.baseTarget.clone().add(
+            pivotLocal.clone().add(rotatedRel).applyQuaternion(frameQ)
+          );
+          paperGroup.position.copy(planeWorldPos);
+          const armDeltaQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), catapultState.armAngle);
+          paperGroup.quaternion.copy(frameQ).multiply(armDeltaQ).multiply(frameQ.clone().invert());
+        } else if (catapultState.phase !== 'launched') {
+          paperGroup.position.copy(catapultState.baseTarget);
+          const rotWorld = catapultState.baseQ.clone().multiply(stageQ).multiply(catapultState.baseQ.clone().invert());
+          paperGroup.quaternion.copy(rotWorld);
+        }
+
+        releasePreviewLine.visible = false;
+
+        if (catapultState.phase === 'pull-drag' || catapultState.phase === 'swinging') {
+          const pullRatio = Math.max(0, catapultState.armAngle / (Math.PI * 0.5));
+          // Centered camera pullback (no sideways skew!) so the catapult arm stays straight
+          const backOff = new THREE.Vector3(0, -0.02 * pullRatio, 0.14 * pullRatio).applyQuaternion(catapultState.baseQ);
+          const desiredCam = catapultState.baseCamPos.clone().add(backOff);
+          camera.position.lerp(desiredCam, 0.22);
+          camera.up.copy(catapultState.baseCamUp);
+          camera.lookAt(paperGroup.position.clone().lerp(catapultState.baseTarget, 0.35));
+        } else if (catapultState.phase !== 'launched') {
+          camera.position.copy(catapultState.baseCamPos);
+          camera.up.copy(catapultState.baseCamUp);
+          camera.lookAt(catapultState.baseTarget);
+        }
+      }
+
+      function stepCatapultSwing(dt) {
+        if (catapultState.extendT < 1) {
+          catapultState.extendT = Math.min(1, catapultState.extendT + dt * 3.0);
+          updateCatapultVisuals();
+        }
+        if (Math.abs(catapultState.stageYaw - catapultState.targetStageYaw) > 0.008) {
+          catapultState.stageYaw = THREE.MathUtils.lerp(catapultState.stageYaw, catapultState.targetStageYaw, Math.min(1, dt * 11));
+          updateCatapultVisuals();
+        } else {
+          if (catapultState.stageYaw !== catapultState.targetStageYaw) {
+            catapultState.stageYaw = catapultState.targetStageYaw;
+            updateCatapultVisuals();
+          }
+          if (catapultState.phase === 'aim' && catapultState.targetJawOpen > 0.05) {
+            catapultState.aimPauseTimer += dt;
+            if (catapultState.aimPauseTimer >= 1.0) {
+              // View has completely finished rotating back + brief beat: now pinch shut!
+              catapultState.targetJawOpen = 0.0;
+            }
+          }
+        }
+        if (Math.abs(catapultState.jawOpen - catapultState.targetJawOpen) > 0.005) {
+          catapultState.jawOpen = THREE.MathUtils.lerp(catapultState.jawOpen, catapultState.targetJawOpen, Math.min(1, dt * 7.5));
+          updateCatapultVisuals();
+        } else if (catapultState.phase === 'aim' && catapultState.targetJawOpen < 0.05 && !catapultState.aimGraspChecked) {
+          catapultState.aimGraspChecked = true;
+          if (checkClampGrasp()) {
+            document.getElementById('btn-step3-launch').disabled = false;
+            showToast('已夹稳飞机，可调节松手位置并开始发射');
+          } else {
+            showToast('没夹住飞机！请重新调整夹手位置');
+            catapultState.phase = 'clamp-xy';
+            catapultState.targetStageYaw = 0;
+            catapultState.targetJawOpen = 0.45;
+            document.getElementById('catapult-stage-aim').style.display = 'none';
+            document.getElementById('catapult-stage-move').style.display = 'flex';
+            document.getElementById('catapult-move-tip').textContent = '没夹住飞机，请拖动夹手对准机身';
+            document.getElementById('btn-move-prev').style.display = 'none';
+            document.getElementById('btn-move-next').textContent = '下一步：旋转90° →';
+            updateCatapultVisuals();
+          }
+        }
+
+        if (catapultState.phase === 'swinging') {
+          const targetRelRotX = -THREE.MathUtils.degToRad(90 - catapultState.releaseDeg) * 0.6;
+          const powerNorm = Math.max(0.25, Math.min(1, catapultState.pullPeakRad / (Math.PI * 0.48)));
+          const omega = 7.0 + powerNorm * 7.5;
+          catapultState.armAngle -= omega * dt;
+          if (catapultState.armAngle <= targetRelRotX) {
+            catapultState.armAngle = targetRelRotX;
+            catapultState.jawOpen = 1.0;
+            catapultState.targetJawOpen = 1.0;
+            updateCatapultVisuals();
+            launchFromCatapult(powerNorm);
+          } else {
+            updateCatapultVisuals();
+          }
+        }
+      }
+
+      function launchFromCatapult(powerNorm = 0.7) {
+        const aero = extractFlightAerodynamics(catapultState.baseQ.clone().invert());
+        flight.aero = aero;
+        gameMode = 'flying';
+        catapultGroup.visible = true;
+        flightEnvGroup.visible = true;
+        document.getElementById('catapult-hud').classList.remove('visible');
+        document.getElementById('flight-hud').classList.add('visible');
+
+        const launchSpeed = 3.5 + powerNorm * 3.0;
+        const elevRad = THREE.MathUtils.degToRad(4 + (90 - catapultState.releaseDeg) * 0.40);
+
+        const invBase = catapultState.baseQ.clone().invert();
+        const localStart = paperGroup.position.clone().sub(catapultState.baseTarget).applyQuaternion(invBase);
+        flight.pos.copy(localStart);
+        flight.vel.set(0, Math.sin(elevRad) * launchSpeed, -Math.cos(elevRad) * launchSpeed);
+        flight.pitch = elevRad + 0.08;
+        flight.pitchRate = (catapultState.clampZ || 0) * 3.2;
+        flight.roll = 0;
+        flight.rollRate = 0;
+        flight.yaw = 0;
+        // Even symmetric planes have slight natural indoor spiral tendency; asymmetric planes bank noticeably
+        const asym = aero.lateralBias || 0;
+        flight.microBias = Math.abs(asym) < 0.02 ? (Math.random() < 0.5 ? -0.032 : 0.032) : 0;
+        flight.maxDist = 0;
+        flight.pathDist = 0;
+        flight.maxAlt = Math.max(0, flight.pos.y + LAUNCH_HEIGHT);
+        flight.duration = 0;
+        flight.maxSpeed = launchSpeed;
+        flight.sliding = false;
+        flight.slideTimer = 0;
+        flight.camLook.copy(paperGroup.position);
+        playWhoosh();
+      }
+
+      function enterCatapultMode() {
+        const check = computeAerodynamics();
+        if (check.layers < 2) {
           showToast('先折几下再试飞吧！');
           return;
         }
+        gameMode = 'catapult';
+        catapultState.phase = 'clamp-xy';
+        catapultState.clampX = 0;
+        catapultState.clampY = -0.025;
+        catapultState.clampZ = 0;
+        catapultState.extendT = 0;
+        catapultState.stageYaw = 0;
+        catapultState.targetStageYaw = 0;
+        catapultState.releaseDeg = 65;
+        catapultState.armAngle = 0;
+        catapultState.jawOpen = 0.45;
+        catapultState.targetJawOpen = 0.45;
+        catapultState.dragging = false;
 
-        gameMode = 'flying';
-        flight.aero = aero;
-        flight.pos.set(0, 1.6, 0);
+        // Always restore exact origami camera before capturing baseCamPos (fixes "再试一次" zoom-out bug)
+        paperGroup.position.set(0, 0, 0);
+        paperGroup.rotation.set(0, 0, 0);
+        paperGroup.quaternion.set(0, 0, 0, 1);
+        updateOrigamiCamera();
 
-        // Initial launch speed scales with compactness & weight balance
-        const launchSpeed = 7.5 + aero.weightScore * 3.8 + Math.min(aero.layers, 8) * 0.35;
-        flight.vel.set(0, 0.45, -launchSpeed);
-        flight.pitch = 0.06;
-        flight.roll = 0;
-        flight.yaw = 0;
-        flight.maxDist = 0;
-        flight.camLook.copy(flight.pos);
+        const fwd = orbit.camDir.clone().negate().normalize();
+        const up = orbit.camUp.clone().normalize();
+        const right = new THREE.Vector3().crossVectors(fwd, up).normalize();
+        const orthoUp = new THREE.Vector3().crossVectors(right, fwd).normalize();
+        const basis = new THREE.Matrix4().makeBasis(right, orthoUp, fwd.clone().negate());
+        catapultState.baseQ.setFromRotationMatrix(basis);
+        catapultState.baseTarget.copy(orbit.target);
+        catapultState.baseCamPos.copy(camera.position);
+        catapultState.baseCamUp.copy(orthoUp);
+        catapultState.baseRadius = orbit.radius;
 
-        // Switch background to bright warm sky & show runway
-        document.body.style.background = 'linear-gradient(180deg, #cfe5f5 0%, #f5e6d3 72%, #d9c29e 100%)';
+        document.getElementById('inp-release-deg').value = '65';
+        document.getElementById('val-release-deg').textContent = '松手 65°';
+        document.getElementById('catapult-move-tip').textContent = '拖动屏幕移动夹手位置';
+        document.getElementById('btn-move-prev').style.display = 'none';
+        document.getElementById('btn-move-next').textContent = '下一步：旋转90° →';
+        document.getElementById('catapult-stage-move').style.display = 'flex';
+        document.getElementById('catapult-stage-aim').style.display = 'none';
+        document.getElementById('catapult-stage-done').style.display = 'none';
+
+        const activeScene = getActiveFlightScene();
+        document.body.style.background = activeScene.skyBg;
+        flightEnvGroup.position.copy(catapultState.baseTarget).addScaledVector(catapultState.baseCamUp, -LAUNCH_HEIGHT);
+        flightEnvGroup.quaternion.copy(catapultState.baseQ);
         flightEnvGroup.visible = true;
-        document.getElementById('hud-origami').style.display = 'none';
-        document.getElementById('flight-hud').classList.add('visible');
-        playWhoosh();
+
+        document.getElementById('hud-origami').classList.add('hidden-off');
+        catapultGroup.visible = true;
+        document.getElementById('catapult-hud').classList.add('visible');
+        updateCatapultVisuals();
+      }
+
+      function computeFlightDerivatives(state, aero) {
+        const { vx, vy, vz, pitch, pitchRate } = state;
+        const speed = Math.hypot(vx, vy, vz);
+        if (speed < 0.05) {
+          return { ax: 0, ay: -9.81, az: 0, dPitch: pitchRate, dPitchRate: 0 };
+        }
+        const horiz = Math.hypot(vx, vz);
+        const gamma = Math.atan2(vy, Math.max(0.05, horiz));
+        const alpha = Math.max(-0.7, Math.min(0.7, pitch - gamma));
+
+        // Lift & Drag coefficients (Princeton / fold-flight-lab glider model)
+        const stallRad = 0.34; // ~19.5 deg stall
+        const clSlope = 2 * Math.PI * (aero.aspectRatio / (aero.aspectRatio + 1.85));
+        const cl0 = 0.06 + 0.04 * Math.min(1, aero.aspectRatio / 2.5);
+        let cl = (clSlope * alpha + cl0) * (0.20 + 0.80 * aero.rigidity);
+        if (Math.abs(alpha) > stallRad) {
+          const excess = Math.abs(alpha) - stallRad;
+          cl *= Math.max(0.22, 1 - excess * 2.1);
+        }
+        const kInduced = 1 / (Math.PI * 0.82 * aero.aspectRatio);
+        const cd = aero.cd0 + kInduced * cl * cl + 1.1 * Math.pow(Math.sin(alpha), 2);
+
+        const qDyn = 0.5 * 1.225 * speed * speed * aero.wingArea;
+        const liftAcc = (qDyn * cl) / aero.mass;
+        const dragAcc = (qDyn * cd) / aero.mass;
+
+        const invV = 1 / speed;
+        const ux = vx * invV, uy = vy * invV, uz = vz * invV;
+        // Lift vector perpendicular to velocity in the vertical flight plane
+        const hLen = Math.max(1e-5, horiz);
+        const hx = vx / hLen, hz = vz / hLen;
+        const lx = -uy * hx;
+        const ly = hLen * invV;
+        const lz = -uy * hz;
+
+        const ax = lx * liftAcc - ux * dragAcc;
+        const ay = ly * liftAcc - uy * dragAcc - 9.81;
+        const az = lz * liftAcc - uz * dragAcc;
+
+        // Pitching moment from staticMargin (restoring) + pitch damping (unfolded sheets tumble)
+        const speedNorm = Math.min(2.0, Math.max(0.45, speed / 4.0));
+        const pitchStiffness = (14.0 + Math.max(0, aero.staticMargin) * 32.0) * speedNorm * (0.25 + 0.75 * aero.rigidity);
+        const pitchDamp = (4.8 + aero.vertDamping * 1.1) * speedNorm;
+        const trimAlpha = 0.115 - Math.max(0, aero.staticMargin) * 0.03;
+        const alphaErr = Math.max(-0.22, Math.min(0.22, alpha - trimAlpha));
+        const flutterTorque = aero.rigidity < 0.4 ? Math.sin(flight.duration * 14) * 18 * (1 - aero.rigidity) : 0;
+        const dPitchRate = -pitchStiffness * alphaErr - pitchDamp * pitchRate + flutterTorque;
+
+        return { ax, ay, az, dPitch: pitchRate, dPitchRate };
       }
 
       function stepFlightPhysics(dt) {
         const aero = flight.aero;
-        const speed = flight.vel.length();
+        const sc = getActiveFlightScene();
+        const groundY = -LAUNCH_HEIGHT + 0.025;
 
-        // Aerodynamic lift & drag based on folded metrics
-        const liftCoeff = 0.42 + aero.weightScore * 0.38 + (aero.wingArea / (A4_W * A4_H)) * 0.35;
-        const dragCoeff = 0.018 + (1 - aero.weightScore) * 0.025 + aero.thickScore * 0.012;
+        catapultState.armAngle = THREE.MathUtils.lerp(catapultState.armAngle, 0, Math.min(1, dt * 6));
+        catArmPivot.rotation.x = catapultState.armAngle;
 
-        // Gravity
-        flight.vel.y -= 9.81 * dt;
+        if (!flight.sliding) {
+          const subSteps = 2;
+          const h = Math.min(0.025, dt) / subSteps;
 
-        // Lift counteracts gravity proportional to forward speed
-        const liftAccel = Math.min(11.5, speed * speed * liftCoeff * 0.11);
-        flight.vel.y += liftAccel * dt;
+          for (let s = 0; s < subSteps; s++) {
+            const st0 = {
+              vx: flight.vel.x - sc.wind.x,
+              vy: flight.vel.y - sc.wind.y,
+              vz: flight.vel.z - sc.wind.z,
+              pitch: flight.pitch,
+              pitchRate: flight.pitchRate
+            };
+            const k1 = computeFlightDerivatives(st0, aero);
+            const st1 = {
+              vx: st0.vx + 0.5 * h * k1.ax, vy: st0.vy + 0.5 * h * k1.ay, vz: st0.vz + 0.5 * h * k1.az,
+              pitch: st0.pitch + 0.5 * h * k1.dPitch, pitchRate: st0.pitchRate + 0.5 * h * k1.dPitchRate
+            };
+            const k2 = computeFlightDerivatives(st1, aero);
+            const st2 = {
+              vx: st0.vx + 0.5 * h * k2.ax, vy: st0.vy + 0.5 * h * k2.ay, vz: st0.vz + 0.5 * h * k2.az,
+              pitch: st0.pitch + 0.5 * h * k2.dPitch, pitchRate: st0.pitchRate + 0.5 * h * k2.dPitchRate
+            };
+            const k3 = computeFlightDerivatives(st2, aero);
+            const st3 = {
+              vx: st0.vx + h * k3.ax, vy: st0.vy + h * k3.ay, vz: st0.vz + h * k3.az,
+              pitch: st0.pitch + h * k3.dPitch, pitchRate: st0.pitchRate + h * k3.dPitchRate
+            };
+            const k4 = computeFlightDerivatives(st3, aero);
 
-        // Drag slows plane
-        const dragAccel = speed * speed * dragCoeff;
-        if (speed > 0.01) {
-          flight.vel.addScaledVector(flight.vel.clone().normalize(), -dragAccel * dt);
+            flight.vel.x += (h / 6) * (k1.ax + 2 * k2.ax + 2 * k3.ax + k4.ax);
+            flight.vel.y += (h / 6) * (k1.ay + 2 * k2.ay + 2 * k3.ay + k4.ay);
+            flight.vel.z += (h / 6) * (k1.az + 2 * k2.az + 2 * k3.az + k4.az);
+            flight.pitch += (h / 6) * (k1.dPitch + 2 * k2.dPitch + 2 * k3.dPitch + k4.dPitch);
+            flight.pitchRate += (h / 6) * (k1.dPitchRate + 2 * k2.dPitchRate + 2 * k3.dPitchRate + k4.dPitchRate);
+
+            const spd = flight.vel.length();
+            // Roll dynamics: longer wing lifts -> banks toward shorter wing; plus subtle indoor air-current spiral
+            const airGust = Math.sin(flight.duration * 1.15) * 0.018;
+            const totalRollBias = (aero.lateralBias || 0) + (flight.microBias || 0) + airGust;
+            const targetBank = Math.max(-0.72, Math.min(0.72, -totalRollBias * 2.1 / (0.45 + aero.vertDamping * 0.6)));
+            const speedFactor = Math.min(1.6, Math.max(0.3, spd / 4.2));
+            const rollAcc = (targetBank - flight.roll) * 5.5 * speedFactor - (flight.rollRate || 0) * 3.2;
+            flight.rollRate = (flight.rollRate || 0) + rollAcc * h;
+            flight.roll = Math.max(-0.78, Math.min(0.78, flight.roll + flight.rollRate * h));
+
+            // Coordinated turn rate: omega = g * tan(bank) / v
+            // Positive bank (right wing down -> roll < 0 in Three.js Z) turns right (dYaw < 0 around +Y)
+            const horizSpd = Math.max(1.2, Math.hypot(flight.vel.x, flight.vel.z));
+            const turnRate = (9.81 * Math.tan(flight.roll)) / horizSpd;
+            const dYaw = turnRate * h;
+            if (Math.abs(dYaw) > 1e-6) {
+              const cosY = Math.cos(dYaw), sinY = Math.sin(dYaw);
+              const nvx = flight.vel.x * cosY + flight.vel.z * sinY;
+              const nvz = -flight.vel.x * sinY + flight.vel.z * cosY;
+              flight.vel.x = nvx;
+              flight.vel.z = nvz;
+            }
+            // Banking slightly reduces vertical lift component (cos(bank))
+            flight.vel.y -= (1 - Math.cos(flight.roll)) * 2.2 * h;
+
+            flight.pos.addScaledVector(flight.vel, h);
+            flight.duration += h;
+            flight.pathDist = (flight.pathDist || 0) + spd * h;
+            flight.maxSpeed = Math.max(flight.maxSpeed, spd);
+            const altNow = Math.max(0, flight.pos.y + LAUNCH_HEIGHT);
+            flight.maxAlt = Math.max(flight.maxAlt, altNow);
+            flight.maxDist = Math.max(flight.maxDist, flight.pathDist);
+
+            if (flight.pos.y <= groundY) {
+              flight.pos.y = groundY;
+              flight.vel.y = 0;
+              flight.pitch = 0;
+              flight.roll = 0;
+              flight.sliding = true;
+              flight.slideTimer = 0;
+              break;
+            }
+          }
+        } else {
+          flight.slideTimer += dt;
+          flight.vel.multiplyScalar(Math.max(0, 1 - dt * 6.5));
+          flight.pos.addScaledVector(flight.vel, dt);
+          flight.pos.y = groundY;
+          flight.maxDist = Math.max(flight.maxDist, Math.hypot(flight.pos.x, flight.pos.z));
+          if (flight.slideTimer > 0.45) {
+            gameMode = 'settled';
+            document.getElementById('flight-hud').classList.remove('visible');
+            document.getElementById('settle-dist').textContent = `${flight.maxDist.toFixed(2)} m`;
+            document.getElementById('settle-max-alt').textContent = `${flight.maxAlt.toFixed(2)} m`;
+            document.getElementById('settle-duration').textContent = `${flight.duration.toFixed(2)} s`;
+            document.getElementById('settle-max-spd').textContent = `${flight.maxSpeed.toFixed(1)} m/s`;
+            document.getElementById('settle-record-note').textContent = `场景：${sc.name} · 有效滑翔成绩`;
+            document.getElementById('modal-settlement').classList.add('open');
+          }
         }
 
-        // Asymmetry causes lateral drift & roll
-        const asym = aero.lateralBias;
-        flight.vel.x += asym * speed * 1.4 * dt;
-        flight.roll = THREE.MathUtils.lerp(flight.roll, -asym * 1.1, dt * 3);
+        const speed = flight.vel.length();
+        if (Math.hypot(flight.vel.x, flight.vel.z) > 0.05) {
+          flight.yaw = Math.atan2(-flight.vel.x, -flight.vel.z);
+        }
 
-        // Integrate position
-        flight.pos.addScaledVector(flight.vel, dt);
-        flight.maxDist = Math.max(flight.maxDist, -flight.pos.z);
+        const worldPos = catapultState.baseTarget.clone().add(flight.pos.clone().applyQuaternion(catapultState.baseQ));
+        const flightEuler = new THREE.Euler(flight.pitch, flight.yaw, flight.roll, 'YXZ');
+        const qFinal = catapultState.baseQ.clone().multiply(new THREE.Quaternion().setFromEuler(flightEuler)).multiply(catapultState.baseQ.clone().invert());
+        paperGroup.position.copy(worldPos);
+        paperGroup.quaternion.copy(qFinal);
 
-        // Orientation from velocity
-        const horizSpd = Math.hypot(flight.vel.x, flight.vel.z);
-        flight.pitch = Math.atan2(flight.vel.y, Math.max(0.1, horizSpd));
-        flight.yaw = Math.atan2(-flight.vel.x, -flight.vel.z);
-
-        paperGroup.position.copy(flight.pos);
-        paperGroup.rotation.set(flight.pitch, flight.yaw, flight.roll, 'YXZ');
-
-        // Chase Camera (美术设计简版: 机后 0.7m, 上方 0.75m, 侧偏 0.2m, 注视点平滑)
-        const desiredCam = new THREE.Vector3(
-          flight.pos.x + 0.2,
-          flight.pos.y + 0.75,
-          flight.pos.z + 0.7
-        );
-        camera.position.lerp(desiredCam, Math.min(1, dt * 8));
-        flight.camLook.lerp(flight.pos, Math.min(1, dt * 10));
+        const camOffsetLocal = new THREE.Vector3(0.22, 0.36, 0.95).applyAxisAngle(new THREE.Vector3(0, 1, 0), flight.yaw);
+        const desiredCam = worldPos.clone().add(camOffsetLocal.applyQuaternion(catapultState.baseQ));
+        const minCamWorld = catapultState.baseTarget.clone().addScaledVector(catapultState.baseCamUp, -LAUNCH_HEIGHT + 0.25);
+        const camAbove = desiredCam.clone().sub(minCamWorld).dot(catapultState.baseCamUp);
+        if (camAbove < 0) {
+          desiredCam.addScaledVector(catapultState.baseCamUp, -camAbove);
+        }
+        camera.position.lerp(desiredCam, Math.min(1, dt * 6));
+        camera.up.copy(catapultState.baseCamUp);
+        flight.camLook.lerp(worldPos, Math.min(1, dt * 10));
         camera.lookAt(flight.camLook);
 
-        // Update Flight HUD
+        const altDisp = Math.max(0, flight.pos.y + LAUNCH_HEIGHT);
         document.getElementById('fly-dist').textContent = `${flight.maxDist.toFixed(1)} m`;
-        document.getElementById('fly-alt').textContent = `${Math.max(0, flight.pos.y).toFixed(1)} m`;
+        document.getElementById('fly-alt').textContent = `${altDisp.toFixed(1)} m`;
+        document.getElementById('fly-time').textContent = `${flight.duration.toFixed(1)} s`;
         document.getElementById('fly-spd').textContent = `${speed.toFixed(1)} m/s`;
-
-        // Ground collision -> Settlement
-        if (flight.pos.y <= 0.03) {
-          flight.pos.y = 0.03;
-          paperGroup.position.copy(flight.pos);
-          finishFlight();
-        }
-      }
-
-      function finishFlight() {
-        gameMode = 'settled';
-        playPaperRustle(0.5);
-
-        const dist = Number(flight.maxDist.toFixed(1));
-        const isNewBest = dist > bestDistance;
-        if (isNewBest) {
-          bestDistance = dist;
-          saveToLocalStorage();
-        }
-
-        // Compute rank against global leaderboard
-        const combined = [...mockLeaderboard.global, { name: '我', dist: bestDistance }];
-        combined.sort((a, b) => b.dist - a.dist);
-        const rank = combined.findIndex((r) => r.name === '我') + 1;
-
-        document.getElementById('settle-dist').textContent = `${dist.toFixed(1)} m`;
-        document.getElementById('settle-record-note').textContent = isNewBest
-          ? '刷新个人最佳纪录！'
-          : '本次有效飞行距离';
-        document.getElementById('settle-best').textContent = `${bestDistance.toFixed(1)} m`;
-        document.getElementById('settle-rank').textContent = `#${rank}`;
-        document.getElementById('modal-settlement').classList.add('open');
-        updateMetricsUI();
       }
 
       function exitFlightMode() {
         gameMode = 'origami';
         flightEnvGroup.visible = false;
+        catapultGroup.visible = false;
         paperGroup.position.set(0, 0, 0);
         paperGroup.rotation.set(0, 0, 0);
+        paperGroup.quaternion.set(0, 0, 0, 1);
         document.body.style.background =
           'radial-gradient(circle at 50% 45%, #462d1a 0%, #2d1b0e 65%, #1e1108 100%)';
         document.getElementById('flight-hud').classList.remove('visible');
+        document.getElementById('catapult-hud').classList.remove('visible');
+        document.getElementById('hud-origami').classList.remove('hidden-off');
         document.getElementById('hud-origami').style.display = 'flex';
         document.getElementById('modal-settlement').classList.remove('open');
         updateOrigamiCamera();
@@ -4656,7 +5471,7 @@
             "gld": 3
           },
           "thumb": "https://file.craft.qq.com/prodqq/upload/39569/20261202/93058563-d112-40b2-9452-bf5a2308a2c5.png",
-          "bilibiliUrl": "https://www.bilibili.com/video/BV1Ma1rzaEQk"
+          "bilibiliUrl": "https://www.bilibili.com/video/BV1me1rzFEsd"
         },
         {
           "id": "bomber",
@@ -4746,7 +5561,7 @@
             "gld": 6
           },
           "thumb": "https://file.craft.qq.com/prodqq/upload/39569/20261202/a38d3848-d6e5-4be0-bce3-1f8d39b3779c.png",
-          "bilibiliUrl": "https://www.bilibili.com/video/BV1Pr1rzxEfX"
+          "bilibiliUrl": "https://www.bilibili.com/video/BV1yr1rzsENC"
         },
         {
           "id": "crossbow",
@@ -6226,6 +7041,76 @@
         if (e.target.id === 'modal-catalog') e.target.classList.remove('open');
       });
 
+      document.getElementById('btn-fly').addEventListener('click', () => {
+        enterCatapultMode();
+      });
+      document.getElementById('btn-catapult-exit').addEventListener('click', exitFlightMode);
+      document.getElementById('btn-catapult-scene').addEventListener('click', cycleFlightScene);
+      document.getElementById('btn-settle-scene').addEventListener('click', cycleFlightScene);
+      document.getElementById('btn-launch-exit').addEventListener('click', exitFlightMode);
+      document.getElementById('btn-launch-retry').addEventListener('click', () => {
+        enterCatapultMode();
+      });
+      document.getElementById('btn-fly-again').addEventListener('click', () => {
+        document.getElementById('modal-settlement').classList.remove('open');
+        enterCatapultMode();
+      });
+
+      document.getElementById('btn-move-next').addEventListener('click', () => {
+        if (catapultState.phase === 'clamp-xy') {
+          catapultState.phase = 'clamp-z';
+          catapultState.targetStageYaw = Math.PI * 0.5;
+          document.getElementById('catapult-move-tip').textContent = '拖动屏幕调整夹手前后位置';
+          document.getElementById('btn-move-prev').style.display = 'flex';
+          document.getElementById('btn-move-next').textContent = '下一步：设松手角度 →';
+        } else if (catapultState.phase === 'clamp-z') {
+          catapultState.phase = 'aim';
+          catapultState.targetStageYaw = 0;
+          catapultState.targetJawOpen = 0.45;
+          catapultState.aimPauseTimer = 0;
+          catapultState.aimGraspChecked = false;
+          document.getElementById('btn-step3-launch').disabled = true;
+          document.getElementById('catapult-stage-move').style.display = 'none';
+          document.getElementById('catapult-stage-aim').style.display = 'flex';
+          updateCatapultVisuals();
+        }
+      });
+
+      document.getElementById('btn-move-prev').addEventListener('click', () => {
+        if (catapultState.phase === 'clamp-z') {
+          catapultState.phase = 'clamp-xy';
+          catapultState.targetStageYaw = 0;
+          document.getElementById('catapult-move-tip').textContent = '拖动屏幕移动夹手位置';
+          document.getElementById('btn-move-prev').style.display = 'none';
+          document.getElementById('btn-move-next').textContent = '下一步：旋转90° →';
+        }
+      });
+
+      document.getElementById('btn-aim-prev').addEventListener('click', () => {
+        catapultState.phase = 'clamp-z';
+        catapultState.targetStageYaw = Math.PI * 0.5;
+        catapultState.targetJawOpen = 0.45;
+        document.getElementById('catapult-stage-aim').style.display = 'none';
+        document.getElementById('catapult-stage-move').style.display = 'flex';
+        document.getElementById('catapult-move-tip').textContent = '拖动屏幕调整夹手前后位置';
+        document.getElementById('btn-move-prev').style.display = 'flex';
+        document.getElementById('btn-move-next').textContent = '下一步：设松手角度 →';
+      });
+
+      document.getElementById('inp-release-deg').addEventListener('input', (e) => {
+        catapultState.releaseDeg = Number(e.target.value);
+        document.getElementById('val-release-deg').textContent = `松手 ${catapultState.releaseDeg}°`;
+        updateCatapultVisuals();
+      });
+
+      document.getElementById('btn-step3-launch').addEventListener('click', () => {
+        catapultState.phase = 'pull-drag';
+        catapultState.armAngle = 0;
+        releasePreviewLine.visible = false;
+        document.getElementById('catapult-hud').classList.remove('visible');
+        updateCatapultVisuals();
+      });
+
       document.getElementById('btn-help').addEventListener('click', () => {
         document.getElementById('modal-help').classList.add('open');
       });
@@ -6354,6 +7239,8 @@
 
           if (playbackState.active) {
             stepPlayback(now);
+          } else if (gameMode === 'catapult') {
+            stepCatapultSwing(dt);
           } else if (gameMode === 'flying') {
             stepFlightPhysics(dt);
           } else if (orbit.shouldSmoothTarget) {
